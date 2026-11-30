@@ -94,7 +94,8 @@ validate_from <- function(
   properties = TRUE,
   call = sys.call(-1L)
 ) {
-  if (!is.null(attr(object, "_should_validate", TRUE))) {
+  version <- attr(object, "_S7_version", TRUE)
+  if (!is.null(attr(version, "_should_validate", TRUE))) {
     return(invisible(object))
   }
 
@@ -190,10 +191,7 @@ validate_properties <- function(object, class, parent_class = NULL) {
 #' @rdname validate
 #' @export
 valid_eventually <- function(object, fun) {
-  old <- attr(object, "_should_validate", TRUE)
-  attr(object, "_should_validate") <- FALSE
-  out <- fun(object)
-  attr(out, "_should_validate") <- old
+  out <- valid_implicitly(object, fun)
   validate(out)
 
   out
@@ -202,10 +200,12 @@ valid_eventually <- function(object, fun) {
 #' @rdname validate
 #' @export
 valid_implicitly <- function(object, fun) {
-  old <- attr(object, "_should_validate", TRUE)
-  attr(object, "_should_validate") <- FALSE
+  version <- attr(object, "_S7_version", TRUE)
+  old <- attr(version, "_should_validate", TRUE)
+  attr(object, "_S7_version") <- .Call(validation_version_, version, FALSE)
   out <- fun(object)
-  attr(out, "_should_validate") <- old
+  version <- attr(out, "_S7_version", TRUE)
+  attr(out, "_S7_version") <- .Call(validation_version_, version, old)
 
   out
 }

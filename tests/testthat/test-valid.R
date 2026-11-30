@@ -148,6 +148,36 @@ test_that("a .should_validate property is independent of deferred validation", {
   expect_identical(box@.should_validate, 3L)
 })
 
+test_that("deferred validation preserves S4 slots", {
+  local_S4_classes()
+  checked <- integer()
+  ValidatedBox := new_class(
+    properties = list(x = class_integer),
+    validator = function(self) {
+      checked <<- c(checked, self@x)
+      NULL
+    }
+  )
+  S4_register(ValidatedBox)
+  methods::setClass(
+    "ValidationSlot",
+    contains = S4_contains(ValidatedBox),
+    slots = c(`_should_validate` = "integer")
+  )
+  box <- methods::new("ValidationSlot", x = 1L, `_should_validate` = 10L)
+
+  checked <- integer()
+  prop(box, "x") <- 2L
+  box <- valid_eventually(box, function(self) {
+    expect_identical(methods::slot(self, "_should_validate"), 10L)
+    methods::slot(self, "_should_validate") <- 20L
+    prop(self, "x") <- 3L
+    self
+  })
+  expect_identical(checked, c(2L, 3L))
+  expect_identical(methods::slot(box, "_should_validate"), 20L)
+})
+
 
 test_that("property validation errors have class S7_error_validation_failed", {
   klass := new_class(

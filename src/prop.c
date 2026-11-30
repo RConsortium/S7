@@ -4,6 +4,7 @@
 
 extern SEXP sym_S7_class;
 extern SEXP sym_S7_class_legacy;
+extern SEXP sym_S7_version;
 extern SEXP sym_class;
 extern SEXP sym_dot_S3Class;
 
@@ -19,6 +20,7 @@ extern SEXP ns_S7;
 
 extern SEXP sym_u_getting_prop;
 extern SEXP sym_u_setting_prop;
+extern SEXP sym_u_should_validate;
 
 extern SEXP sym_comment;
 
@@ -247,11 +249,55 @@ Rboolean pairlist_contains(SEXP list, SEXP elem) {
   return FALSE;
 }
 
+static SEXP sym_unguarded_version;
+
+static Rboolean version_has_guards(SEXP version) {
+  return Rf_getAttrib(version, sym_u_getting_prop) != R_NilValue ||
+         Rf_getAttrib(version, sym_u_setting_prop) != R_NilValue ||
+         Rf_getAttrib(version, sym_u_should_validate) != R_NilValue;
+}
+
+// Keep guards on a private copy of the representation version, since backing
+// data and S4 slots can have the same names. S7_data() already strips the
+// version on extraction and carries it across replacement. The last guard
+// restores the original shared scalar, or NULL for pre-versioned objects.
+static SEXP version_with_guard(SEXP version, SEXP name, SEXP value) {
+  if (Rf_getAttrib(version, name) == value)
+    return version;
+
+  SEXP out = PROTECT(version == R_NilValue ?
+      Rf_allocVector(INTSXP, 0) : Rf_shallow_duplicate(version));
+  if (!version_has_guards(version))
+    Rf_setAttrib(out, sym_unguarded_version, version);
+  Rf_setAttrib(out, name, value);
+  if (value == R_NilValue && !version_has_guards(out))
+    out = Rf_getAttrib(version, sym_unguarded_version);
+
+  UNPROTECT(1);
+  return out;
+}
+
+SEXP validation_version_(SEXP version, SEXP value) {
+  return version_with_guard(version, sym_u_should_validate, value);
+}
+
+static inline
+SEXP accessor_guard(SEXP object, SEXP name) {
+  return Rf_getAttrib(Rf_getAttrib(object, sym_S7_version), name);
+}
+
+static void set_accessor_guard(SEXP object, SEXP name, SEXP value) {
+  SEXP version = PROTECT(version_with_guard(
+      Rf_getAttrib(object, sym_S7_version), name, value));
+  Rf_setAttrib(object, sym_S7_version, version);
+  UNPROTECT(1);
+}
+
 static inline
 void accessor_no_recurse_push(SEXP object, SEXP marker_sym, SEXP name_sym,
                               SEXP no_recurse_pairlist) {
   SEXP new_pairlist = PROTECT(Rf_cons(name_sym, no_recurse_pairlist));
-  Rf_setAttrib(object, marker_sym, new_pairlist);
+  set_accessor_guard(object, marker_sym, new_pairlist);
   UNPROTECT(1);
 }
 
@@ -261,7 +307,7 @@ Rboolean setter_callable_no_recurse(SEXP setter, SEXP object, SEXP name_sym,
   // Check if we should call `setter` and if so, prepare `setter` for calling.
 
   SEXP marker_sym = sym_u_setting_prop;
-  SEXP no_recurse_pairlist = Rf_getAttrib(object, marker_sym);
+  SEXP no_recurse_pairlist = accessor_guard(object, marker_sym);
   if (TYPEOF(no_recurse_pairlist) == LISTSXP) {
     // if there is a 'no_recurse' list, then this is not the top-most prop<-
     // call for this object, i.e, we're currently evaluating a `prop<-` call
@@ -285,7 +331,7 @@ Rboolean setter_callable_no_recurse(SEXP setter, SEXP object, SEXP name_sym,
 static inline
 void accessor_no_recurse_clear_if_present(SEXP object, SEXP name_sym,
                                           SEXP marker_sym) {
-  SEXP list = Rf_getAttrib(object, marker_sym);
+  SEXP list = accessor_guard(object, marker_sym);
   if (TYPEOF(list) != LISTSXP)
     return;
 
@@ -296,7 +342,7 @@ void accessor_no_recurse_clear_if_present(SEXP object, SEXP name_sym,
 
     SEXP rest = CDR(node);
     if (prev == R_NilValue)
-      Rf_setAttrib(object, marker_sym, rest);
+      set_accessor_guard(object, marker_sym, rest);
     else
       SETCDR(prev, rest);
 
@@ -310,6 +356,7 @@ void prop_init(void) {
   if (prop_call_env != NULL)
     Rf_error("Internal error: property call environment is already initialized");
 
+  sym_unguarded_version = Rf_install("_unguarded_version");
   SEXP call = PROTECT(Rf_lang3(Rf_install("new.env"), R_FALSE, ns_S7));
   prop_call_env = Rf_eval(call, R_BaseEnv);
   R_PreserveObject(prop_call_env);
@@ -382,6 +429,8 @@ SEXP do_getter_call(SEXP getter, SEXP S7_class, SEXP name, SEXP object,
     name_sym,    // property_sym
     sym_u_getting_prop  // marker_sym
   };
+  SEXP marker = PROTECT(accessor_guard(object, call_data.marker_sym));
+  ++n_protected;
 
   object = protect_quote_if_needed(object, &n_protected);
 
@@ -396,13 +445,20 @@ SEXP do_getter_call(SEXP getter, SEXP S7_class, SEXP name, SEXP object,
   ++n_protected;
   call_data.call = call;
 
-  SEXP result = R_UnwindProtect(
+  SEXP result = PROTECT(R_UnwindProtect(
       prop_call_eval, &call_data,
       prop_call_cleanup, &call_data,
-      NULL);
+      NULL));
+  ++n_protected;
   // Error cleanup happens in prop_call_cleanup().
   accessor_no_recurse_clear_if_present(
       call_data.object, call_data.property_sym, call_data.marker_sym);
+  // A getter can return self with new backing data. Clear this call's guard
+  // from that copy while preserving guards belonging to other active getters.
+  if (result != call_data.object &&
+      accessor_guard(result, call_data.marker_sym) == marker)
+    accessor_no_recurse_clear_if_present(
+        result, call_data.property_sym, call_data.marker_sym);
 
   UNPROTECT(n_protected);
   return result;
@@ -438,10 +494,11 @@ SEXP do_setter_call(SEXP setter, SEXP S7_class, SEXP name, SEXP object,
   ++n_protected;
   call_data.call = call;
 
-  SEXP result = R_UnwindProtect(
+  SEXP result = PROTECT(R_UnwindProtect(
       prop_call_eval, &call_data,
       prop_call_cleanup, &call_data,
-      NULL);
+      NULL));
+  ++n_protected;
   // User code can capture the marked entry object, and a successful setter can
   // return a shallow duplicate carrying the marker.
   // Error cleanup happens in prop_call_cleanup().
@@ -494,7 +551,7 @@ Rboolean getter_callable_no_recurse(SEXP getter, SEXP object, SEXP name_sym) {
   // Check if we should call getter and if so, prepare object for calling the getter.
 
   SEXP marker_sym = sym_u_getting_prop;
-  SEXP no_recurse_pairlist = Rf_getAttrib(object, marker_sym);
+  SEXP no_recurse_pairlist = accessor_guard(object, marker_sym);
   if (TYPEOF(no_recurse_pairlist) == LISTSXP &&
       pairlist_contains(no_recurse_pairlist, name_sym))
     return FALSE;
