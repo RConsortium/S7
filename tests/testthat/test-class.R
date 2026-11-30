@@ -883,6 +883,9 @@ test_that("new_class() rejects reserved property names", {
   expect_snapshot(error = TRUE, {
     new_class("foo", properties = list(... = class_character))
     Foo := new_class(properties = list(`_call` = class_any))
+    Foo := new_class(properties = list(.getting_prop = class_any))
+    Foo := new_class(properties = list(.setting_prop = class_any))
+    Foo := new_class(properties = list(.should_validate = class_any))
     Child := new_class(parent = Parent, package = NULL)
   })
 })

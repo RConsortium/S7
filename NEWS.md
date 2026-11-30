@@ -6,6 +6,8 @@
 
 * `new_class()` now rejects property names that start with `_`, including inherited S4 slot names (#808).
 
+* `new_class()` now rejects properties named `.getting_prop`, `.setting_prop`, or `.should_validate`. S7 uses these attributes while running getters and setters and when deferring validation (#799).
+
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
 
 # S7 1.0.0

@@ -72,8 +72,7 @@
 #'   the element name when defining a list of properties. If both `name`
 #'   and a list-name are supplied, the list-name will be used.
 #'
-#'   Property names must not start with `_`; these properties are reserved for
-#'   internal use by S7.
+#'   See [new_class()] for reserved property names.
 #' @returns An S7 property, i.e. a list with class `S7_property`.
 #' @export
 #' @examples

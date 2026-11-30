@@ -69,7 +69,10 @@ S7_object_attrs <- c("class", "_S7_class", "_S7_version", "S7_class")
 #' @param properties A named list specifying the properties (data) that
 #'   belong to each instance of the class. Each element of the list can
 #'   either be a type specification (processed by [as_class()]) or a
-#'   full property specification created [new_property()].
+#'   full property specification created by [new_property()].
+#'
+#'   S7 reserves property names starting with `_`, as well as `...`,
+#'   `.getting_prop`, `.setting_prop`, and `.should_validate`.
 #' @section S4 compatibility:
 #' `new_class()` can use an S4 class definition or class generator as its
 #' `parent`. S4 parent slots become S7 properties, the class is registered with
@@ -602,6 +605,17 @@ check_prop_names <- function(properties, call = sys.call(-1L)) {
   }
   if (any(startsWith(nms, "_"))) {
     stop2("Property names can't start with `_`.", call = call)
+  }
+  reserved <- intersect(
+    nms,
+    c(".getting_prop", ".setting_prop", ".should_validate")
+  )
+  if (length(reserved) > 0) {
+    msg <- sprintf(
+      "Can't name a property `%s`. S7 uses it internally.",
+      reserved[[1L]]
+    )
+    stop2(msg, call = call)
   }
 }
 

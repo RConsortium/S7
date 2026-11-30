@@ -50,7 +50,10 @@ exported. Learn more in \code{vignette("packages")}.}
 \item{properties}{A named list specifying the properties (data) that
 belong to each instance of the class. Each element of the list can
 either be a type specification (processed by \code{\link[=as_class]{as_class()}}) or a
-full property specification created \code{\link[=new_property]{new_property()}}.}
+full property specification created by \code{\link[=new_property]{new_property()}}.
+
+S7 reserves property names starting with \verb{_}, as well as \code{...},
+\code{.getting_prop}, \code{.setting_prop}, and \code{.should_validate}.}
 
 \item{abstract}{Is this an abstract class? An abstract class can not be
 instantiated.}

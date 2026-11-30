@@ -78,8 +78,7 @@ don't need to set this here, as it's more convenient to supply as
 the element name when defining a list of properties. If both \code{name}
 and a list-name are supplied, the list-name will be used.
 
-Property names must not start with \verb{_}; these properties are reserved for
-internal use by S7.}
+See \code{\link[=new_class]{new_class()}} for reserved property names.}
 }
 \value{
 An S7 property, i.e. a list with class \code{S7_property}.
