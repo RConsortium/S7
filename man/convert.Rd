@@ -15,7 +15,11 @@ convert(from, to, ...)
 downcasting, these can be used to override existing properties or set new
 ones. As a convenience, you can supply a plain list as a single unnamed
 argument instead of individual name-value pairs, which makes it easy to
-override properties programmatically.}
+override properties programmatically.
+
+When downcasting a base or S3 object, the default conversion passes the
+source object to the constructor as \code{.data}. To also supply a property
+named \code{.data}, define a \code{convert()} method for the two classes.}
 }
 \value{
 Either \code{from} coerced to class \code{to}, or an error if the coercion

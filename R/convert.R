@@ -52,6 +52,10 @@
 #'   ones. As a convenience, you can supply a plain list as a single unnamed
 #'   argument instead of individual name-value pairs, which makes it easy to
 #'   override properties programmatically.
+#'
+#'   When downcasting a base or S3 object, the default conversion passes the
+#'   source object to the constructor as `.data`. To also supply a property
+#'   named `.data`, define a `convert()` method for the two classes.
 #' @return Either `from` coerced to class `to`, or an error if the coercion
 #'   is not possible.
 #' @seealso [convert_lazy()] for a non-strict variant that leaves `from`
@@ -255,7 +259,18 @@ convert_down <- function(from, to, user_args = list()) {
   from_class <- S7_class(from)
 
   if (!is_class(from_class)) {
-    # `from` is a base or S3 object; pass it as `.data` to the constructor
+    if (
+      ".data" %in% names(user_args) && ".data" %in% names(class_properties(to))
+    ) {
+      stop2(
+        c(
+          "Can't override the `.data` property in a default downcast.",
+          "The constructor receives the source object as `.data`.",
+          "Define a `convert()` method to pass both values."
+        ),
+        call = sys.call(-1L)
+      )
+    }
     user_args$.data <- from
     return(call_constructor(to, user_args))
   }

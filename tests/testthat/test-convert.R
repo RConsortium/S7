@@ -130,6 +130,27 @@ test_that("downcasts distinguish omitted overrides from supplied missing values"
   expect_identical(S7_data(convert(list(), Box, alist(x = ))), alist(x = ))
 })
 
+test_that("downcasting an S3 marker reports an ambiguous .data override", {
+  local_methods(convert)
+  marker <- new_S3_class(class = "marker")
+  Child := new_class(
+    parent = marker,
+    properties = list(.data = class_integer),
+    constructor = \(.data, parent = integer()) new_object(parent, .data = .data)
+  )
+  x <- structure(42L, class = "marker")
+
+  expect_identical(convert(x, to = Child)@.data, x)
+  expect_snapshot(convert(x, to = Child, .data = 1L), error = TRUE)
+
+  method(convert, list(marker, Child)) <- function(from, to, ...) {
+    to(parent = from, ...)
+  }
+  child <- convert(x, to = Child, .data = 1L)
+  expect_identical(child@.data, 1L)
+  expect_identical(S7_data(child), x)
+})
+
 test_that("downcasts quote calls and symbols and pass ordinary values through", {
   Parent := new_class(
     parent = class_double,
