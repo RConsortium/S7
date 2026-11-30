@@ -18,8 +18,10 @@ argument instead of individual name-value pairs, which makes it easy to
 override properties programmatically.
 
 A default downcast from a non-S7 object passes \code{from} to the target
-constructor as \code{.data}. If the target class has a \code{.data} property and
-you supply \code{.data} in \code{...}, the default downcast reports an error.
+constructor as \code{.data}. The same applies to an \code{\link[=S7_object]{S7_object()}} with
+underlying data supplied by \code{S7_data(x) <- value}. If the target class
+has a \code{.data} property and you supply \code{.data} in \code{...}, the default
+downcast reports an error.
 Define a \code{convert()} method for the two classes to pass both values.}
 }
 \value{

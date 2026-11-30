@@ -138,7 +138,7 @@ test_that("downcasting the bare S7 object uses the target property defaults", {
   expect_identical(convert(root, to = Box, .data = root)@.data, root)
 })
 
-test_that("downcasting an S7 root with backing data passes it to the constructor", {
+test_that("downcasting an S7 root with backing data passes the source to the constructor", {
   Number := new_class(
     parent = class_integer,
     properties = list(input = class_integer),
@@ -150,7 +150,18 @@ test_that("downcasting an S7 root with backing data passes it to the constructor
 
   number <- convert(root, to = Number)
   expect_identical(S7_data(number), data)
-  expect_identical(number@input, data)
+  expect_identical(number@input, root)
+
+  Env := new_class(parent = class_environment)
+  env <- new.env()
+  env$x <- 42L
+  root <- S7_object()
+  S7_data(root) <- env
+
+  child <- convert(root, to = Env)
+  expect_identical(child, env)
+  expect_identical(S7_class(child), Env)
+  expect_identical(child$x, 42L)
 })
 
 test_that("downcasting an S3 marker reports an ambiguous .data override", {

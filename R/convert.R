@@ -54,8 +54,10 @@
 #'   override properties programmatically.
 #'
 #'   A default downcast from a non-S7 object passes `from` to the target
-#'   constructor as `.data`. If the target class has a `.data` property and
-#'   you supply `.data` in `...`, the default downcast reports an error.
+#'   constructor as `.data`. The same applies to an [S7_object()] with
+#'   underlying data supplied by `S7_data(x) <- value`. If the target class
+#'   has a `.data` property and you supply `.data` in `...`, the default
+#'   downcast reports an error.
 #'   Define a `convert()` method for the two classes to pass both values.
 #' @return Either `from` coerced to class `to`, or an error if the coercion
 #'   is not possible.
@@ -260,12 +262,9 @@ convert_down <- function(from, to, user_args = list()) {
   from_class <- S7_class(from)
 
   if (!is_class(from_class)) {
-    if (identical(class(from), "S7_object")) {
-      if (is_S7_type(from)) {
-        return(call_constructor(to, user_args))
-      }
-      # S7_data<- can give the root underlying data without changing its class.
-      from <- S7_data(from)
+    # S7_data<- can give the root underlying data without changing its class.
+    if (identical(class(from), "S7_object") && is_S7_type(from)) {
+      return(call_constructor(to, user_args))
     }
     if (
       ".data" %in% names(user_args) && ".data" %in% names(class_properties(to))
