@@ -796,15 +796,15 @@ test_that("properties named .getting_prop and .setting_prop leave accessors acti
 test_that("underlying data attributes leave getters and setters active", {
   value <- pairlist(quote(x))
   data <- structure(1L, `_getting_prop` = value, `_setting_prop` = value)
-  x <- new_property(
-    class_integer,
+  x := new_property(
+    class = class_integer,
     getter = \(self) self@x + 1L,
     setter = function(self, value) {
       self@x <- value * 2L
       self
     }
   )
-  Box := new_class(parent = class_integer, properties = list(x = x))
+  Box := new_class(parent = class_integer, properties = list(x))
   box <- Box(.data = data, x = 3L)
 
   expect_identical(box@x, 7L)
@@ -815,7 +815,7 @@ test_that("underlying data attributes leave getters and setters active", {
     constructor = \(.data) structure(.data, class = "tagged"),
     attributes = c("_getting_prop", "_setting_prop")
   )
-  TaggedBox := new_class(parent = tagged, properties = list(x = x))
+  TaggedBox := new_class(parent = tagged, properties = list(x))
   tagged_data <- structure(data, class = "tagged")
   box <- TaggedBox(.data = tagged_data, x = 3L)
 
