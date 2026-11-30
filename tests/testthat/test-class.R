@@ -911,7 +911,7 @@ test_that("new_class() reserves .data for base and S3 constructor input", {
   MarkerChild := new_class(
     parent = new_S3_class(class = "marker"),
     properties = stored,
-    constructor = function(.data) new_object(integer(), .data = .data)
+    constructor = \(.data) new_object(integer(), .data = .data)
   )
   expect_identical(MarkerChild(.data = 1L)@.data, 1L)
 })
