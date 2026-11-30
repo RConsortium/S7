@@ -53,7 +53,9 @@ either be a type specification (processed by \code{\link[=as_class]{as_class()}}
 full property specification created by \code{\link[=new_property]{new_property()}}.
 
 S7 reserves property names starting with \verb{_}, as well as \code{...},
-\code{.getting_prop}, \code{.setting_prop}, and \code{.should_validate}.}
+\code{.getting_prop}, \code{.setting_prop}, and \code{.should_validate}.
+Classes that inherit from a base type or an S3 class with a constructor
+also reserve \code{.data} for the underlying data.}
 
 \item{abstract}{Is this an abstract class? An abstract class can not be
 instantiated.}

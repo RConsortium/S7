@@ -8,6 +8,8 @@
 
 * `new_class()` now rejects properties named `.getting_prop`, `.setting_prop`, or `.should_validate`. S7 uses these attributes while running getters and setters and when deferring validation (#799).
 
+* `new_class()` now rejects `.data` as a property name in subclasses of base types and S3 classes with constructors. Their constructors use `.data` for the underlying data (#799).
+
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
 
 # S7 1.0.0

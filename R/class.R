@@ -73,6 +73,8 @@ S7_object_attrs <- c("class", "_S7_class", "_S7_version", "S7_class")
 #'
 #'   S7 reserves property names starting with `_`, as well as `...`,
 #'   `.getting_prop`, `.setting_prop`, and `.should_validate`.
+#'   Classes that inherit from a base type or an S3 class with a constructor
+#'   also reserve `.data` for the underlying data.
 #' @section S4 compatibility:
 #' `new_class()` can use an S4 class definition or class generator as its
 #' `parent`. S4 parent slots become S7 properties, the class is registered with
@@ -177,7 +179,7 @@ new_class <- function(
   # Combine properties from parent, overriding as needed
   all_props <- parent_props
   all_props[names(new_props)] <- new_props
-  check_prop_names(all_props)
+  check_prop_names(all_props, parent_resolved)
   check_prop_overrides(new_props, parent_props, name, parent)
 
   if (is.null(constructor)) {
@@ -596,7 +598,7 @@ get_class_ref <- function(env, default = NULL) {
 }
 
 
-check_prop_names <- function(properties, call = sys.call(-1L)) {
+check_prop_names <- function(properties, parent, call = sys.call(-1L)) {
   nms <- names2(properties)
 
   # `...` can't be a property name because it's special syntax
@@ -616,6 +618,18 @@ check_prop_names <- function(properties, call = sys.call(-1L)) {
       reserved[[1L]]
     )
     stop2(msg, call = call)
+  }
+  if (".data" %in% nms) {
+    base <- base_parent(parent)
+    if (
+      is_base_class(base) || (is_S3_class(base) && !class_is_abstract(base))
+    ) {
+      msg <- sprintf(
+        "Can't name a property `.data`. The %s constructor uses it for the underlying data.",
+        class_desc(base)
+      )
+      stop2(msg, call = call)
+    }
   }
 }
 

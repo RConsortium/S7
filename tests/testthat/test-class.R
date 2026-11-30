@@ -890,6 +890,32 @@ test_that("new_class() rejects reserved property names", {
   })
 })
 
+test_that("new_class() reserves .data for base and S3 constructor input", {
+  dep := local_package({
+    Day := new_class(parent = class_Date, constructor = \(x) new_object(x))
+  })
+  Day := new_external_class(package = "dep")
+  stored <- list(.data = class_integer)
+  computed <- list(.data = new_property(getter = \(self) length(self)))
+
+  expect_snapshot(error = TRUE, {
+    Number := new_class(parent = class_double, properties = stored)
+    Date := new_class(parent = class_Date, properties = stored)
+    Child := new_class(parent = Day, properties = computed)
+  })
+
+  Plain := new_class(properties = stored)
+  PlainChild := new_class(parent = Plain)
+  expect_identical(PlainChild(.data = 1L)@.data, 1L)
+
+  MarkerChild := new_class(
+    parent = new_S3_class(class = "marker"),
+    properties = stored,
+    constructor = function(.data) new_object(integer(), .data = .data)
+  )
+  expect_identical(MarkerChild(.data = 1L)@.data, 1L)
+})
+
 test_that("S7_class() returns a usable spec for any object (#559)", {
   # base types
   expect_equal(S7_class(1L), class_integer)

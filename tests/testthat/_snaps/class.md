@@ -347,6 +347,24 @@
       Error in `new_class()`:
       ! Property names can't start with `_`.
 
+# new_class() reserves .data for base and S3 constructor input
+
+    Code
+      Number := new_class(parent = class_double, properties = stored)
+    Condition
+      Error in `new_class()`:
+      ! Can't name a property `.data`. The <double> constructor uses it for the underlying data.
+    Code
+      Date := new_class(parent = class_Date, properties = stored)
+    Condition
+      Error in `new_class()`:
+      ! Can't name a property `.data`. The S3<Date> constructor uses it for the underlying data.
+    Code
+      Child := new_class(parent = Day, properties = computed)
+    Condition
+      Error in `new_class()`:
+      ! Can't name a property `.data`. The S3<Date> constructor uses it for the underlying data.
+
 # S7_class() gives informative error if no S7 spec available
 
     Code
