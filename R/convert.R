@@ -260,6 +260,10 @@ convert_down <- function(from, to, user_args = list()) {
   from_class <- S7_class(from)
 
   if (!is_class(from_class)) {
+    # The bare S7 root has neither properties nor underlying data to forward.
+    if (identical(class(from), "S7_object")) {
+      return(call_constructor(to, user_args))
+    }
     if (
       ".data" %in% names(user_args) && ".data" %in% names(class_properties(to))
     ) {

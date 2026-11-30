@@ -130,6 +130,14 @@ test_that("downcasts distinguish omitted overrides from supplied missing values"
   expect_identical(S7_data(convert(list(), Box, alist(x = ))), alist(x = ))
 })
 
+test_that("downcasting the bare S7 object uses the target property defaults", {
+  Box := new_class(properties = list(.data = new_property(default = 1L)))
+  root <- S7_object()
+
+  expect_identical(convert(root, to = Box)@.data, 1L)
+  expect_identical(convert(root, to = Box, .data = root)@.data, root)
+})
+
 test_that("downcasting an S3 marker reports an ambiguous .data override", {
   local_methods(convert)
   marker <- new_S3_class(class = "marker")
