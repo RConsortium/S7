@@ -72,3 +72,21 @@
       Error in `<foo>@x`:
       ! <foo>@x must be <double>, not <character>
 
+# valid_eventually() resumes validation on retained copies
+
+    Code
+      S7_data(previous) <- -1L
+    Condition
+      Error in `validate()`:
+      ! <Positive> object is invalid:
+      - must be positive
+
+---
+
+    Code
+      validate(previous)
+    Condition
+      Error in `validate()`:
+      ! <Positive> object is invalid:
+      - must be positive
+

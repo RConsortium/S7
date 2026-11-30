@@ -119,6 +119,22 @@ test_that("a getter can replace S7_data and run again on its result", {
   expect_null(attr(next_box, "_S7_version", exact = TRUE))
 })
 
+test_that("a getter can run again on a copy returned inside a list", {
+  Box := new_class(
+    parent = class_integer,
+    properties = list(
+      children = new_property(getter = function(self) {
+        S7_data(self) <- S7_data(self)[[1L]] + 1L
+        list(self, unserialize(serialize(self, NULL)))
+      })
+    )
+  )
+  children <- Box(.data = 0L)@children
+  for (child in children) {
+    expect_identical(S7_data(child@children[[1L]]), 2L)
+  }
+})
+
 test_that("replacing S7_data keeps validation deferred", {
   Positive := new_class(
     parent = class_double,
@@ -153,6 +169,31 @@ test_that("replacing S7_data in a setter validates only once", {
   x <- Number(.data = 1, value = 2)
   expect_identical(validations, 1L)
   expect_identical(S7_data(x), x@mirror)
+})
+
+test_that("a copy saved inside a setter runs its setter and validator", {
+  checked <- integer()
+  saved <- NULL
+  Box := new_class(
+    parent = class_integer,
+    properties = list(
+      value = new_property(setter = function(self, value) {
+        S7_data(self, check = FALSE) <- value
+        saved <<- self
+        self@value <- 2L * value
+        self
+      })
+    ),
+    validator = function(self) {
+      checked <<- c(checked, self@value)
+      NULL
+    }
+  )
+  box <- Box(.data = 0L, value = 1L)
+  expect_identical(box@value, 2L)
+  saved@value <- 3L
+  expect_identical(saved@value, 6L)
+  expect_identical(checked, c(2L, 6L))
 })
 
 test_that("S7_data preserves S3 class from parent (#380)", {

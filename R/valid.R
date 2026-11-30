@@ -94,8 +94,7 @@ validate_from <- function(
   properties = TRUE,
   call = sys.call(-1L)
 ) {
-  version <- attr(object, "_S7_version", TRUE)
-  if (!is.null(attr(version, "_should_validate", TRUE))) {
+  if (.Call(validation_deferred_, object)) {
     return(invisible(object))
   }
 
@@ -200,12 +199,5 @@ valid_eventually <- function(object, fun) {
 #' @rdname validate
 #' @export
 valid_implicitly <- function(object, fun) {
-  version <- attr(object, "_S7_version", TRUE)
-  old <- attr(version, "_should_validate", TRUE)
-  attr(object, "_S7_version") <- .Call(validation_version_, version, FALSE)
-  out <- fun(object)
-  version <- attr(out, "_S7_version", TRUE)
-  attr(out, "_S7_version") <- .Call(validation_version_, version, old)
-
-  out
+  .Call(with_validation_guard_, object, environment())
 }

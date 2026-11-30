@@ -126,6 +126,53 @@ test_that("valid implicitly does _not_ call the validation function", {
   expect_error(validate(obj), "must be positive")
 })
 
+test_that("valid_eventually() resumes validation on retained copies", {
+  Positive := new_class(
+    parent = class_integer,
+    package = NULL,
+    properties = list(previous = class_any),
+    validator = \(self) if (any(self < 0L)) "must be positive"
+  )
+  box <- valid_eventually(Positive(.data = 1L), function(self) {
+    S7_data(self) <- 2L
+    self@previous <- self
+    self
+  })
+  previous <- box@previous
+  expect_snapshot(error = TRUE, S7_data(previous) <- -1L)
+  S7_data(previous, check = FALSE) <- -1L
+  expect_snapshot(error = TRUE, validate(previous))
+})
+
+test_that("unwinding nested validation leaves only the outer scope active", {
+  retained <- NULL
+  checked <- integer()
+  Box := new_class(
+    properties = list(x = class_integer),
+    validator = function(self) {
+      checked <<- c(checked, self@x)
+      NULL
+    }
+  )
+  valid_eventually(Box(x = 1L), function(self) {
+    tryCatch(
+      valid_implicitly(self, function(inner) {
+        inner@x <- 2L
+        retained <<- inner
+        stop("leave callback")
+      }),
+      error = function(err) {
+        expect_identical(conditionMessage(err), "leave callback")
+      }
+    )
+    validate(retained)
+    self
+  })
+  expect_identical(checked, c(1L, 1L))
+  validate(retained)
+  expect_identical(checked, c(1L, 1L, 2L))
+})
+
 test_that("a .should_validate property is independent of deferred validation", {
   checked <- integer()
   Box := new_class(

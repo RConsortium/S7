@@ -11,7 +11,8 @@ extern SEXP S7_object_(void);
 extern SEXP prop_(SEXP, SEXP);
 extern SEXP prop_set_(SEXP, SEXP, SEXP, SEXP);
 extern SEXP prop_storage_rename_(SEXP);
-extern SEXP validation_version_(SEXP, SEXP);
+extern SEXP validation_deferred_(SEXP);
+extern SEXP with_validation_guard_(SEXP, SEXP);
 extern SEXP S7_eval_bare_(SEXP, SEXP);
 extern SEXP class_type_(SEXP);
 extern SEXP obj_addr_(SEXP);
@@ -27,7 +28,8 @@ static const R_CallMethodDef CallEntries[] = {
     CALLDEF(prop_, 2),
     CALLDEF(prop_set_, 4),
     CALLDEF(prop_storage_rename_, 1),
-    CALLDEF(validation_version_, 2),
+    CALLDEF(validation_deferred_, 1),
+    CALLDEF(with_validation_guard_, 2),
     CALLDEF(S7_eval_bare_, 2),
     CALLDEF(class_type_, 1),
     CALLDEF(obj_addr_, 1),
