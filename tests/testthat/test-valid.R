@@ -126,6 +126,28 @@ test_that("valid implicitly does _not_ call the validation function", {
   expect_error(validate(obj), "must be positive")
 })
 
+test_that("a .should_validate property is independent of deferred validation", {
+  checked <- integer()
+  Box := new_class(
+    properties = list(.should_validate = class_integer),
+    validator = function(self) {
+      checked <<- c(checked, self@.should_validate)
+      NULL
+    }
+  )
+  box <- Box(.should_validate = 1L)
+  box <- valid_eventually(box, function(self) {
+    self@.should_validate <- 2L
+    valid_implicitly(self, function(self) {
+      self@.should_validate <- 3L
+      self
+    })
+  })
+
+  expect_identical(checked, c(1L, 3L))
+  expect_identical(box@.should_validate, 3L)
+})
+
 
 test_that("property validation errors have class S7_error_validation_failed", {
   klass := new_class(

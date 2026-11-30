@@ -327,21 +327,6 @@
       Error in `new_class()`:
       ! Property names can't start with `_`.
     Code
-      Foo := new_class(properties = list(.getting_prop = class_any))
-    Condition
-      Error in `new_class()`:
-      ! Can't name a property `.getting_prop`. S7 uses it internally.
-    Code
-      Foo := new_class(properties = list(.setting_prop = class_any))
-    Condition
-      Error in `new_class()`:
-      ! Can't name a property `.setting_prop`. S7 uses it internally.
-    Code
-      Foo := new_class(properties = list(.should_validate = class_any))
-    Condition
-      Error in `new_class()`:
-      ! Can't name a property `.should_validate`. S7 uses it internally.
-    Code
       Child := new_class(parent = Parent, package = NULL)
     Condition
       Error in `new_class()`:

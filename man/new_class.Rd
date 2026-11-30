@@ -52,8 +52,7 @@ belong to each instance of the class. Each element of the list can
 either be a type specification (processed by \code{\link[=as_class]{as_class()}}) or a
 full property specification created by \code{\link[=new_property]{new_property()}}.
 
-S7 reserves property names starting with \verb{_}, as well as \code{...},
-\code{.getting_prop}, \code{.setting_prop}, and \code{.should_validate}.
+S7 reserves \code{...} and property names starting with \verb{_}.
 Classes that inherit from a base type or an S3 class with a constructor
 also reserve \code{.data} for the underlying data.}
 

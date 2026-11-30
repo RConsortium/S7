@@ -769,6 +769,30 @@ test_that("custom getters don't infinitely recurse", {
   expect_equal(x@someprop, "FOO")
 })
 
+test_that("properties named .getting_prop and .setting_prop leave accessors active", {
+  Box := new_class(
+    properties = list(
+      .getting_prop = class_any,
+      .setting_prop = class_any,
+      x = new_property(
+        class_integer,
+        getter = \(self) self@x + 1L,
+        setter = function(self, value) {
+          self@x <- value * 2L
+          self
+        }
+      )
+    )
+  )
+
+  # This value used to mark the accessor for x as already running.
+  value <- pairlist(quote(x))
+  box <- Box(.getting_prop = value, .setting_prop = value, x = 3L)
+  expect_identical(box@x, 7L)
+  expect_identical(box@.getting_prop, value)
+  expect_identical(box@.setting_prop, value)
+})
+
 
 test_that("custom setters can call custom getters", {
   # https://github.com/RConsortium/S7/issues/403

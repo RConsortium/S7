@@ -1,5 +1,7 @@
 # S7 (development version)
 
+* Properties named `.getting_prop`, `.setting_prop`, and `.should_validate` now work with custom getters, setters, and deferred validation (#811).
+
 * `convert()` now reports an error if a default downcast would overwrite an explicit `.data` property with the source object. Define a `convert()` method to pass both values (#811).
 
 * `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
@@ -7,8 +9,6 @@
 * `convert()`, `new_object()`, and `set_props()` now require a plain list when property values are passed as a single unnamed argument. To use the columns of a data frame, pass `as.list(df)` (#808).
 
 * `new_class()` now rejects property names that start with `_`, including inherited S4 slot names (#808).
-
-* `new_class()` now rejects properties named `.getting_prop`, `.setting_prop`, or `.should_validate`. S7 uses these attributes while running getters and setters and when deferring validation (#799).
 
 * `new_class()` now rejects `.data` as a property name in subclasses of base types and S3 classes with constructors. Their constructors use `.data` for the underlying data (#799).
 

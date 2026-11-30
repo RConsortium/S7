@@ -71,8 +71,7 @@ S7_object_attrs <- c("class", "_S7_class", "_S7_version", "S7_class")
 #'   either be a type specification (processed by [as_class()]) or a
 #'   full property specification created by [new_property()].
 #'
-#'   S7 reserves property names starting with `_`, as well as `...`,
-#'   `.getting_prop`, `.setting_prop`, and `.should_validate`.
+#'   S7 reserves `...` and property names starting with `_`.
 #'   Classes that inherit from a base type or an S3 class with a constructor
 #'   also reserve `.data` for the underlying data.
 #' @section S4 compatibility:
@@ -607,17 +606,6 @@ check_prop_names <- function(properties, parent, call = sys.call(-1L)) {
   }
   if (any(startsWith(nms, "_"))) {
     stop2("Property names can't start with `_`.", call = call)
-  }
-  reserved <- intersect(
-    nms,
-    c(".getting_prop", ".setting_prop", ".should_validate")
-  )
-  if (length(reserved) > 0) {
-    msg <- sprintf(
-      "Can't name a property `%s`. S7 uses it internally.",
-      reserved[[1L]]
-    )
-    stop2(msg, call = call)
   }
   if (".data" %in% nms) {
     base <- base_parent(parent)
