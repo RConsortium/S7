@@ -45,7 +45,7 @@
 #' `convert()` plays a similar role to the convention of defining `as.foo()`
 #' functions/generics in S3, and to `as()`/`setAs()` in S4.
 #'
-#' @param from An S7 object to convert.
+#' @param from The object to convert.
 #' @param to An S7 class specification, passed to [as_class()].
 #' @param ... Other arguments passed to custom `convert()` methods. For
 #'   downcasting, these can be used to override existing properties or set new
@@ -53,9 +53,10 @@
 #'   argument instead of individual name-value pairs, which makes it easy to
 #'   override properties programmatically.
 #'
-#'   When downcasting a base or S3 object, the default conversion passes the
-#'   source object to the constructor as `.data`. To also supply a property
-#'   named `.data`, define a `convert()` method for the two classes.
+#'   A default downcast from a non-S7 object passes `from` to the target
+#'   constructor as `.data`. If the target class has a `.data` property and
+#'   you supply `.data` in `...`, the default downcast reports an error.
+#'   Define a `convert()` method for the two classes to pass both values.
 #' @return Either `from` coerced to class `to`, or an error if the coercion
 #'   is not possible.
 #' @seealso [convert_lazy()] for a non-strict variant that leaves `from`

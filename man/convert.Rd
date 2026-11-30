@@ -7,7 +7,7 @@
 convert(from, to, ...)
 }
 \arguments{
-\item{from}{An S7 object to convert.}
+\item{from}{The object to convert.}
 
 \item{to}{An S7 class specification, passed to \code{\link[=as_class]{as_class()}}.}
 
@@ -17,9 +17,10 @@ ones. As a convenience, you can supply a plain list as a single unnamed
 argument instead of individual name-value pairs, which makes it easy to
 override properties programmatically.
 
-When downcasting a base or S3 object, the default conversion passes the
-source object to the constructor as \code{.data}. To also supply a property
-named \code{.data}, define a \code{convert()} method for the two classes.}
+A default downcast from a non-S7 object passes \code{from} to the target
+constructor as \code{.data}. If the target class has a \code{.data} property and
+you supply \code{.data} in \code{...}, the default downcast reports an error.
+Define a \code{convert()} method for the two classes to pass both values.}
 }
 \value{
 Either \code{from} coerced to class \code{to}, or an error if the coercion
