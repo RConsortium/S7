@@ -2,6 +2,8 @@
 
 * Properties named `.getting_prop`, `.setting_prop`, and `.should_validate` now work with custom getters, setters, and deferred validation (#811).
 
+* `convert(S7_object(), to)` now uses the target constructor's defaults for omitted arguments (#811).
+
 * `convert()` now reports an error if a default downcast would overwrite an explicit `.data` property with the source object. Define a `convert()` method to pass both values (#811).
 
 * `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
@@ -13,6 +15,8 @@
 * `new_class()` now rejects `.data` as a property name in subclasses of base types and S3 classes with constructors. Their constructors use `.data` for the underlying data (#799).
 
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
+
+* `S7_data(x) <- value` now keeps validation deferred inside `valid_eventually()` (#811).
 
 # S7 1.0.0
 
