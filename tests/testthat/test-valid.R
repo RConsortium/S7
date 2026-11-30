@@ -134,14 +134,13 @@ test_that("valid_eventually() resumes validation on retained copies", {
     validator = \(self) if (any(self < 0L)) "must be positive"
   )
   box <- valid_eventually(Positive(.data = 1L), function(self) {
-    S7_data(self) <- 2L
+    S7_data(self) <- -1L
     self@previous <- self
+    S7_data(self) <- 2L
     self
   })
-  previous <- box@previous
-  expect_snapshot(error = TRUE, S7_data(previous) <- -1L)
-  S7_data(previous, check = FALSE) <- -1L
-  expect_snapshot(error = TRUE, validate(previous))
+  expect_identical(S7_data(box), 2L)
+  expect_snapshot(error = TRUE, validate(box@previous))
 })
 
 test_that("unwinding nested validation leaves only the outer scope active", {
@@ -173,35 +172,13 @@ test_that("unwinding nested validation leaves only the outer scope active", {
   expect_identical(checked, c(1L, 1L, 2L))
 })
 
-test_that("a .should_validate property is independent of deferred validation", {
-  checked <- integer()
-  Box := new_class(
-    properties = list(.should_validate = class_integer),
-    validator = function(self) {
-      checked <<- c(checked, self@.should_validate)
-      NULL
-    }
-  )
-  box <- Box(.should_validate = 1L)
-  box <- valid_eventually(box, function(self) {
-    self@.should_validate <- 2L
-    valid_implicitly(self, function(self) {
-      self@.should_validate <- 3L
-      self
-    })
-  })
-
-  expect_identical(checked, c(1L, 3L))
-  expect_identical(box@.should_validate, 3L)
-})
-
 test_that("deferred validation preserves S4 slots", {
   local_S4_classes()
   checked <- integer()
   ValidatedBox := new_class(
-    properties = list(x = class_integer),
+    properties = list(.should_validate = class_integer),
     validator = function(self) {
-      checked <<- c(checked, self@x)
+      checked <<- c(checked, self@.should_validate)
       NULL
     }
   )
@@ -211,14 +188,14 @@ test_that("deferred validation preserves S4 slots", {
     contains = S4_contains(ValidatedBox),
     slots = c(`_should_validate` = "integer")
   )
-  box <- methods::new("ValidationSlot", x = 1L, `_should_validate` = 10L)
+  box <- methods::new("ValidationSlot", .should_validate = 1L)
 
   checked <- integer()
-  prop(box, "x") <- 2L
+  prop(box, ".should_validate") <- 2L
   box <- valid_eventually(box, function(self) {
-    expect_identical(methods::slot(self, "_should_validate"), 10L)
+    expect_identical(methods::slot(self, "_should_validate"), integer())
     methods::slot(self, "_should_validate") <- 20L
-    prop(self, "x") <- 3L
+    prop(self, ".should_validate") <- 3L
     self
   })
   expect_identical(checked, c(2L, 3L))

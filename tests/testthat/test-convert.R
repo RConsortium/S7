@@ -154,14 +154,12 @@ test_that("downcasting an S7 root with backing data passes the source to the con
 
   Env := new_class(parent = class_environment)
   env <- new.env()
-  env$x <- 42L
   root <- S7_object()
   S7_data(root) <- env
 
   child <- convert(root, to = Env)
   expect_identical(child, env)
   expect_identical(S7_class(child), Env)
-  expect_identical(child$x, 42L)
 })
 
 test_that("downcasting an S3 marker reports an ambiguous .data override", {

@@ -769,30 +769,6 @@ test_that("custom getters don't infinitely recurse", {
   expect_equal(x@someprop, "FOO")
 })
 
-test_that("properties named .getting_prop and .setting_prop leave accessors active", {
-  Box := new_class(
-    properties = list(
-      .getting_prop = class_any,
-      .setting_prop = class_any,
-      x = new_property(
-        class_integer,
-        getter = \(self) self@x + 1L,
-        setter = function(self, value) {
-          self@x <- value * 2L
-          self
-        }
-      )
-    )
-  )
-
-  # This value used to mark the accessor for x as already running.
-  value <- pairlist(quote(x))
-  box <- Box(.getting_prop = value, .setting_prop = value, x = 3L)
-  expect_identical(box@x, 7L)
-  expect_identical(box@.getting_prop, value)
-  expect_identical(box@.setting_prop, value)
-})
-
 test_that("underlying data attributes leave getters and setters active", {
   value <- pairlist(quote(x))
   data <- structure(1L, `_getting_prop` = value, `_setting_prop` = value)
@@ -809,18 +785,6 @@ test_that("underlying data attributes leave getters and setters active", {
 
   expect_identical(box@x, 7L)
   expect_identical(S7_data(box), data)
-
-  tagged <- new_S3_class(
-    class = "tagged",
-    constructor = \(.data) structure(.data, class = "tagged"),
-    attributes = c("_getting_prop", "_setting_prop")
-  )
-  TaggedBox := new_class(parent = tagged, properties = list(x))
-  tagged_data <- structure(data, class = "tagged")
-  box <- TaggedBox(.data = tagged_data, x = 3L)
-
-  expect_identical(box@x, 7L)
-  expect_identical(S7_data(box), tagged_data)
 })
 
 

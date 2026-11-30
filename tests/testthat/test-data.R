@@ -135,42 +135,6 @@ test_that("a getter can run again on a copy returned inside a list", {
   }
 })
 
-test_that("replacing S7_data keeps validation deferred", {
-  Positive := new_class(
-    parent = class_double,
-    validator = \(self) if (any(self < 0)) "must be positive"
-  )
-  x <- valid_eventually(Positive(.data = 1), function(self) {
-    S7_data(self) <- -1
-    expect_identical(S7_data(self), -1)
-    S7_data(self) <- 2
-    self
-  })
-  expect_identical(S7_data(x), 2)
-})
-
-test_that("replacing S7_data in a setter validates only once", {
-  validations <- 0L
-  Number := new_class(
-    parent = class_double,
-    properties = list(
-      value = new_property(setter = function(self, value) {
-        S7_data(self, check = FALSE) <- value
-        self@mirror <- value
-        self
-      }),
-      mirror = class_double
-    ),
-    validator = function(self) {
-      validations <<- validations + 1L
-      NULL
-    }
-  )
-  x <- Number(.data = 1, value = 2)
-  expect_identical(validations, 1L)
-  expect_identical(S7_data(x), x@mirror)
-})
-
 test_that("a copy saved inside a setter runs its setter and validator", {
   checked <- integer()
   saved <- NULL

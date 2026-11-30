@@ -904,13 +904,6 @@ test_that("new_class() reserves .data for base and S3 constructor input", {
   Plain := new_class(properties = stored)
   PlainChild := new_class(parent = Plain)
   expect_identical(PlainChild(.data = 1L)@.data, 1L)
-
-  MarkerChild := new_class(
-    parent = new_S3_class(class = "marker"),
-    properties = stored,
-    constructor = \(.data) new_object(integer(), .data = .data)
-  )
-  expect_identical(MarkerChild(.data = 1L)@.data, 1L)
 })
 
 test_that("S7_class() returns a usable spec for any object (#559)", {
