@@ -14,16 +14,6 @@
       Error in `convert()`:
       ! All arguments to `...` must be named.
 
-# downcasting an S3 marker reports an ambiguous .data override
-
-    Code
-      convert(x, to = Child, .data = 1L)
-    Condition
-      Error in `convert()`:
-      ! Can't override the `.data` property in a default downcast.
-      The constructor receives the source object as `.data`.
-      Define a `convert()` method to pass both values.
-
 # fallback convert rejects sibling S7 objects with additional S3 classes
 
     Code

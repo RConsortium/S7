@@ -2,10 +2,6 @@
 
 * Properties named `.getting_prop`, `.setting_prop`, and `.should_validate` now work with custom getters, setters, and deferred validation (#811).
 
-* `convert(S7_object(), to)` now uses the target constructor's defaults for omitted arguments (#811).
-
-* `convert()` now reports an error if a default downcast would overwrite an explicit `.data` property with the source object. Define a `convert()` method to pass both values (#811).
-
 * `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
 
 * `convert()`, `new_object()`, and `set_props()` now require a plain list when property values are passed as a single unnamed argument. To use the columns of a data frame, pass `as.list(df)` (#808).

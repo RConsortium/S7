@@ -45,20 +45,13 @@
 #' `convert()` plays a similar role to the convention of defining `as.foo()`
 #' functions/generics in S3, and to `as()`/`setAs()` in S4.
 #'
-#' @param from The object to convert.
+#' @param from An S7 object to convert.
 #' @param to An S7 class specification, passed to [as_class()].
 #' @param ... Other arguments passed to custom `convert()` methods. For
 #'   downcasting, these can be used to override existing properties or set new
 #'   ones. As a convenience, you can supply a plain list as a single unnamed
 #'   argument instead of individual name-value pairs, which makes it easy to
 #'   override properties programmatically.
-#'
-#'   A default downcast from a non-S7 object passes `from` to the target
-#'   constructor as `.data`. The same applies to an [S7_object()] with
-#'   underlying data supplied by `S7_data(x) <- value`. If the target class
-#'   has a `.data` property and you supply `.data` in `...`, the default
-#'   downcast reports an error.
-#'   Define a `convert()` method for the two classes to pass both values.
 #' @return Either `from` coerced to class `to`, or an error if the coercion
 #'   is not possible.
 #' @seealso [convert_lazy()] for a non-strict variant that leaves `from`
@@ -262,22 +255,7 @@ convert_down <- function(from, to, user_args = list()) {
   from_class <- S7_class(from)
 
   if (!is_class(from_class)) {
-    # S7_data<- can give the root underlying data without changing its class.
-    if (identical(class(from), "S7_object") && is_S7_type(from)) {
-      return(call_constructor(to, user_args))
-    }
-    if (
-      ".data" %in% names(user_args) && ".data" %in% names(class_properties(to))
-    ) {
-      stop2(
-        c(
-          "Can't override the `.data` property in a default downcast.",
-          "The constructor receives the source object as `.data`.",
-          "Define a `convert()` method to pass both values."
-        ),
-        call = sys.call(-1L)
-      )
-    }
+    # `from` is a base or S3 object; pass it as `.data` to the constructor
     user_args$.data <- from
     return(call_constructor(to, user_args))
   }

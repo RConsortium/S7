@@ -7,7 +7,7 @@
 convert_lazy(from, to, ...)
 }
 \arguments{
-\item{from}{The object to convert.}
+\item{from}{An S7 object to convert.}
 
 \item{to}{An S7 class specification, passed to \code{\link[=as_class]{as_class()}}.}
 
@@ -15,14 +15,7 @@ convert_lazy(from, to, ...)
 downcasting, these can be used to override existing properties or set new
 ones. As a convenience, you can supply a plain list as a single unnamed
 argument instead of individual name-value pairs, which makes it easy to
-override properties programmatically.
-
-A default downcast from a non-S7 object passes \code{from} to the target
-constructor as \code{.data}. The same applies to an \code{\link[=S7_object]{S7_object()}} with
-underlying data supplied by \code{S7_data(x) <- value}. If the target class
-has a \code{.data} property and you supply \code{.data} in \code{...}, the default
-downcast reports an error.
-Define a \code{convert()} method for the two classes to pass both values.}
+override properties programmatically.}
 }
 \value{
 \code{from}, unchanged, if it already inherits from \code{to}; otherwise the
