@@ -12,6 +12,8 @@
 
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
 
+* A compound assignment such as `S7_data(self)[i] <- value` can now trigger validation inside `valid_eventually()`. After the assignment, reading a getter's own property or assigning to a setter's own property can call the accessor again (#811).
+
 # S7 1.0.0
 
 ## Breaking changes

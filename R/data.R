@@ -8,9 +8,9 @@
 #'
 #' Replacing the backing data can trigger validation inside [valid_eventually()].
 #' If intermediate values would be invalid, edit a local copy of
-#' `S7_data(object)` and assign the finished value back once. In a setter that
-#' assigns to its own property, make that assignment before replacing the
-#' backing data to avoid calling the setter again.
+#' `S7_data(object)` and assign the finished value back once. If a getter reads
+#' its own property or a setter assigns to it, do that before replacing the
+#' backing data. Accessing the property afterward can call the accessor again.
 #'
 #' @inheritParams prop
 #' @param value Object used to replace the underlying data.

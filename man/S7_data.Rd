@@ -32,9 +32,9 @@ object of that type.
 \details{
 Replacing the backing data can trigger validation inside \code{\link[=valid_eventually]{valid_eventually()}}.
 If intermediate values would be invalid, edit a local copy of
-\code{S7_data(object)} and assign the finished value back once. In a setter that
-assigns to its own property, make that assignment before replacing the
-backing data to avoid calling the setter again.
+\code{S7_data(object)} and assign the finished value back once. If a getter reads
+its own property or a setter assigns to it, do that before replacing the
+backing data. Accessing the property afterward can call the accessor again.
 }
 \examples{
 Text := new_class(parent = class_character)
