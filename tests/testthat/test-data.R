@@ -15,13 +15,16 @@ test_that("S7_data retrieves .data", {
 })
 
 test_that("S7_data strips properties", {
-  text := new_class(class_character)
   text := new_class(
-    class_character,
-    properties = list(x = class_integer)
+    parent = class_character,
+    properties = list(
+      x = class_integer,
+      .getting_prop = new_property(getter = \(self) S7_data(self))
+    )
   )
-  x <- text("hi", x = 10L)
+  x <- text(.data = "hi", x = 10L)
   expect_equal(attributes(S7_data(x)), NULL)
+  expect_identical(x@.getting_prop, "hi")
 })
 
 test_that("S7_data preserves non-property attributes when retrieving .data", {
@@ -48,6 +51,24 @@ test_that("S7_data lets you set data", {
   x <- text("foo")
   S7_data(x) <- "bar"
   expect_equal(x, text("bar"))
+})
+
+test_that("incoming backing data does not defer the destination's validation", {
+  Source := new_class(parent = class_integer)
+  Positive := new_class(
+    parent = class_integer,
+    properties = list(.should_validate = NULL),
+    validator = \(self) if (any(S7_data(self) <= 0L)) "Values must be positive",
+    package = NULL
+  )
+  x <- Positive(.data = 1L)
+  valid_eventually(Source(.data = -1L), function(self) {
+    expect_snapshot(error = TRUE, {
+      Positive(.data = self)
+      S7_data(x) <- self
+    })
+    self
+  })
 })
 
 test_that("S7_data preserves the object's representation version (#711)", {

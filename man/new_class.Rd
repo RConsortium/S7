@@ -50,7 +50,11 @@ exported. Learn more in \code{vignette("packages")}.}
 \item{properties}{A named list specifying the properties (data) that
 belong to each instance of the class. Each element of the list can
 either be a type specification (processed by \code{\link[=as_class]{as_class()}}) or a
-full property specification created \code{\link[=new_property]{new_property()}}.}
+full property specification created by \code{\link[=new_property]{new_property()}}.
+
+S7 reserves \code{...} and property names starting with \verb{_}.
+Classes that inherit from a base type or an S3 class with a constructor
+also reserve \code{.data} for the underlying data.}
 
 \item{abstract}{Is this an abstract class? An abstract class can not be
 instantiated.}
@@ -90,6 +94,9 @@ When the inheritance chain ends at \link{S7_object}, only
 attributes corresponding to its properties are copied from \verb{_parent}.
 For S3 parents, \code{\link[=new_S3_class]{new_S3_class()}} can declare the attributes to preserve.
 Attributes of underlying base data are preserved.
+S7 reserves the attribute names \verb{_S7_getting_prop}, \verb{_S7_setting_prop},
+and \verb{_S7_should_validate} for its property accessors and validation.
+S4 subclasses of S7 classes must also avoid these slot names.
 
 As a convenience, if you pass a plain list as a single unnamed argument,
 the elements of that list are used as the properties. This makes it easy to

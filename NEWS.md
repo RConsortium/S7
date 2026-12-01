@@ -1,12 +1,18 @@
 # S7 (development version)
 
+* Properties named `.getting_prop`, `.setting_prop`, and `.should_validate` now work with custom getters, setters, and deferred validation. S7 reserves the backing-data attributes `_S7_getting_prop`, `_S7_setting_prop`, and `_S7_should_validate` for these callbacks. Extracting an S7 object's data with `S7_data()` or upcasting it to a base or S3 class removes these attributes (#811).
+
 * `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
 
 * `convert()`, `new_object()`, and `set_props()` now require a plain list when property values are passed as a single unnamed argument. To use the columns of a data frame, pass `as.list(df)` (#808).
 
 * `new_class()` now rejects property names that start with `_`, including inherited S4 slot names (#808).
 
+* `new_class()` now rejects `.data` as a property name in subclasses of base types and S3 classes with constructors. Their constructors use `.data` for the underlying data (#799).
+
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
+
+* A compound assignment such as `S7_data(self)[i] <- value` can now trigger validation inside `valid_eventually()`. After the assignment, reading a getter's own property or assigning to a setter's own property can call the accessor again (#811).
 
 # S7 1.0.0
 

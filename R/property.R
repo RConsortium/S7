@@ -25,8 +25,9 @@
 #'   * `function(self, name)` also gets the property name being accessed,
 #'      which makes it easy to reuse the same getter for multiple properties.
 #'
-#'   A getter can read its property's stored value with `prop(self, name)`;
-#'   this does not call the getter again.
+#'   A getter can read its property's stored value with `prop(self, name)`.
+#'   If the getter also replaces the backing data with [S7_data()], read the
+#'   stored value first. Reading it after replacement can call the getter again.
 #'
 #'   If you supply a `getter`, you are responsible for ensuring that it returns
 #'   an object of the correct `class`; it will not be validated automatically.
@@ -72,8 +73,7 @@
 #'   the element name when defining a list of properties. If both `name`
 #'   and a list-name are supplied, the list-name will be used.
 #'
-#'   Property names must not start with `_`; these properties are reserved for
-#'   internal use by S7.
+#'   See [new_class()] for reserved property names.
 #' @returns An S7 property, i.e. a list with class `S7_property`.
 #' @export
 #' @examples

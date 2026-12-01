@@ -28,8 +28,9 @@ There are two supported forms:
 which makes it easy to reuse the same getter for multiple properties.
 }
 
-A getter can read its property's stored value with \code{prop(self, name)};
-this does not call the getter again.
+A getter can read its property's stored value with \code{prop(self, name)}.
+If the getter also replaces the backing data with \code{\link[=S7_data]{S7_data()}}, read the
+stored value first. Reading it after replacement can call the getter again.
 
 If you supply a \code{getter}, you are responsible for ensuring that it returns
 an object of the correct \code{class}; it will not be validated automatically.
@@ -78,8 +79,7 @@ don't need to set this here, as it's more convenient to supply as
 the element name when defining a list of properties. If both \code{name}
 and a list-name are supplied, the list-name will be used.
 
-Property names must not start with \verb{_}; these properties are reserved for
-internal use by S7.}
+See \code{\link[=new_class]{new_class()}} for reserved property names.}
 }
 \value{
 An S7 property, i.e. a list with class \code{S7_property}.

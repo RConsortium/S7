@@ -114,10 +114,10 @@ test_that("valid eventually calls the validation function only at the end", {
 
 test_that("valid implicitly does _not_ call the validation function", {
   foo := new_class(
-    properties = list(x = class_double),
+    properties = list(x = class_double, .should_validate = class_logical),
     validator = function(self) if (self@x < 0) "must be positive"
   )
-  obj <- foo(10)
+  obj <- foo(x = 10, .should_validate = FALSE)
 
   obj <- valid_implicitly(obj, function(self) {
     self@x <- -1

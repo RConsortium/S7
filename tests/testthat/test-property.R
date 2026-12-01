@@ -753,19 +753,22 @@ test_that("custom getters don't infinitely recurse", {
     properties = list(
       someprop = new_property(
         class_character,
-        getter = function(self) self@someprop,
+        getter = \(self) toupper(self@someprop),
         setter = function(self, value) {
-          self@someprop <- toupper(value)
+          self@someprop <- trimws(value)
           self
         }
-      )
+      ),
+      .getting_prop = class_any,
+      .setting_prop = class_any
     )
   )
 
-  expect_equal(someclass("foo")@someprop, "FOO")
-  x <- someclass()
+  expect_equal(someclass(someprop = "foo")@someprop, "FOO")
+  value <- pairlist(quote(someprop))
+  x <- someclass(.getting_prop = value, .setting_prop = value)
   expect_equal(x@someprop, character())
-  x@someprop <- "foo"
+  x@someprop <- " foo "
   expect_equal(x@someprop, "FOO")
 })
 

@@ -3,6 +3,11 @@
 # Keep in sync with R_init_S7() in src/init.c.
 S7_object_version <- 1L
 S7_object_attrs <- c("class", "_S7_class", "_S7_version", "S7_class")
+S7_callback_attrs <- c(
+  "_S7_getting_prop",
+  "_S7_setting_prop",
+  "_S7_should_validate"
+)
 
 #' Define a new S7 class
 #'
@@ -69,7 +74,11 @@ S7_object_attrs <- c("class", "_S7_class", "_S7_version", "S7_class")
 #' @param properties A named list specifying the properties (data) that
 #'   belong to each instance of the class. Each element of the list can
 #'   either be a type specification (processed by [as_class()]) or a
-#'   full property specification created [new_property()].
+#'   full property specification created by [new_property()].
+#'
+#'   S7 reserves `...` and property names starting with `_`.
+#'   Classes that inherit from a base type or an S3 class with a constructor
+#'   also reserve `.data` for the underlying data.
 #' @section S4 compatibility:
 #' `new_class()` can use an S4 class definition or class generator as its
 #' `parent`. S4 parent slots become S7 properties, the class is registered with
@@ -174,7 +183,7 @@ new_class <- function(
   # Combine properties from parent, overriding as needed
   all_props <- parent_props
   all_props[names(new_props)] <- new_props
-  check_prop_names(all_props)
+  check_prop_names(all_props, parent_resolved)
   check_prop_overrides(new_props, parent_props, name, parent)
 
   if (is.null(constructor)) {
@@ -402,6 +411,9 @@ check_parent <- function(parent, class, call = sys.call(-1L)) {
 #'   attributes corresponding to its properties are copied from `_parent`.
 #'   For S3 parents, [new_S3_class()] can declare the attributes to preserve.
 #'   Attributes of underlying base data are preserved.
+#'   S7 reserves the attribute names `_S7_getting_prop`, `_S7_setting_prop`,
+#'   and `_S7_should_validate` for its property accessors and validation.
+#'   S4 subclasses of S7 classes must also avoid these slot names.
 #'
 #'   As a convenience, if you pass a plain list as a single unnamed argument,
 #'   the elements of that list are used as the properties. This makes it easy to
@@ -445,6 +457,7 @@ new_object <- function(`_parent`, ...) {
   names(self_attrs) <- prop_storage_rename(names(self_attrs))
 
   parent_attrs <- attributes(`_parent`)
+  parent_attrs[S7_callback_attrs] <- NULL
   base <- base_parent(class)
   if (is_class(base)) {
     data_attrs <- character()
@@ -593,7 +606,7 @@ get_class_ref <- function(env, default = NULL) {
 }
 
 
-check_prop_names <- function(properties, call = sys.call(-1L)) {
+check_prop_names <- function(properties, parent, call = sys.call(-1L)) {
   nms <- names2(properties)
 
   # `...` can't be a property name because it's special syntax
@@ -602,6 +615,18 @@ check_prop_names <- function(properties, call = sys.call(-1L)) {
   }
   if (any(startsWith(nms, "_"))) {
     stop2("Property names can't start with `_`.", call = call)
+  }
+  if (".data" %in% nms) {
+    base <- base_parent(parent)
+    if (
+      is_base_class(base) || (is_S3_class(base) && !class_is_abstract(base))
+    ) {
+      msg <- sprintf(
+        "Can't name a property `.data`. The %s constructor uses it for the underlying data.",
+        class_desc(base)
+      )
+      stop2(msg, call = call)
+    }
   }
 }
 

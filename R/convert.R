@@ -213,13 +213,13 @@ convert_up <- function(from, to, call = sys.call(-1L)) {
   }
 
   if (is_base_class(to)) {
-    from <- zap_attr(from, c(from_props, S7_object_attrs))
+    from <- strip_s7_attrs(from, from_props)
   } else if (is_S3_class(to)) {
     if (class_is_abstract(to)) {
       msg <- sprintf("Can't convert to abstract class <%s>.", to$class[[1]])
       stop2(msg, call = call)
     }
-    from <- zap_attr(from, c(from_props, S7_object_attrs))
+    from <- strip_s7_attrs(from, from_props)
     class(from) <- to$class
   } else if (is_class(to)) {
     to_props <- prop_storage_rename(names(to@properties))
@@ -229,6 +229,8 @@ convert_up <- function(from, to, call = sys.call(-1L)) {
     }
 
     from <- zap_attr(from, c(setdiff(from_props, to_props), "S7_class"))
+    from <- upcast_guard(from, from_class, to, "_S7_getting_prop", "getter")
+    from <- upcast_guard(from, from_class, to, "_S7_setting_prop", "setter")
     attr(from, "_S7_class") <- if (isS4(from)) to else S7_class_storage(to)
     class(from) <- class_dispatch(to)
   } else if (is_S4_coerce(from, to)) {
@@ -237,6 +239,29 @@ convert_up <- function(from, to, call = sys.call(-1L)) {
     stop2("Unreachable.")
   }
   from
+}
+
+upcast_guard <- function(object, from, to, marker, accessor) {
+  stack <- attr(object, marker, exact = TRUE)
+  if (typeof(stack) != "pairlist" || !is_class(from)) {
+    return(object)
+  }
+
+  # An inherited accessor is still running. An overridden one hasn't run on
+  # the parent, even though both accessors have the same property name.
+  source <- from@properties
+  target <- to@properties
+  keep <- vlapply(stack, function(prop) {
+    if (!is.symbol(prop)) {
+      return(TRUE)
+    }
+    name <- as.character(prop)
+    identical(source[[name]][[accessor]], target[[name]][[accessor]])
+  })
+  if (!all(keep)) {
+    attr(object, marker) <- as.pairlist(stack[keep])
+  }
+  object
 }
 
 is_down_cast <- function(x, class) {

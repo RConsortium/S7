@@ -17,8 +17,8 @@ extern SEXP sym_validator;
 
 extern SEXP ns_S7;
 
-extern SEXP sym_dot_getting_prop;
-extern SEXP sym_dot_setting_prop;
+extern SEXP sym_S7_getting_prop;
+extern SEXP sym_S7_setting_prop;
 
 extern SEXP sym_comment;
 
@@ -260,7 +260,7 @@ Rboolean setter_callable_no_recurse(SEXP setter, SEXP object, SEXP name_sym,
                                     Rboolean* should_validate_obj) {
   // Check if we should call `setter` and if so, prepare `setter` for calling.
 
-  SEXP marker_sym = sym_dot_setting_prop;
+  SEXP marker_sym = sym_S7_setting_prop;
   SEXP no_recurse_pairlist = Rf_getAttrib(object, marker_sym);
   if (TYPEOF(no_recurse_pairlist) == LISTSXP) {
     // if there is a 'no_recurse' list, then this is not the top-most prop<-
@@ -380,7 +380,7 @@ SEXP do_getter_call(SEXP getter, SEXP S7_class, SEXP name, SEXP object,
     fn_sym,      // fn_sym
     object,      // object
     name_sym,    // property_sym
-    sym_dot_getting_prop  // marker_sym
+    sym_S7_getting_prop  // marker_sym
   };
 
   object = protect_quote_if_needed(object, &n_protected);
@@ -421,7 +421,7 @@ SEXP do_setter_call(SEXP setter, SEXP S7_class, SEXP name, SEXP object,
     fn_sym,      // fn_sym
     object,      // object
     name_sym,    // property_sym
-    sym_dot_setting_prop  // marker_sym
+    sym_S7_setting_prop  // marker_sym
   };
 
   object = protect_quote_if_needed(object, &n_protected);
@@ -493,7 +493,7 @@ static inline
 Rboolean getter_callable_no_recurse(SEXP getter, SEXP object, SEXP name_sym) {
   // Check if we should call getter and if so, prepare object for calling the getter.
 
-  SEXP marker_sym = sym_dot_getting_prop;
+  SEXP marker_sym = sym_S7_getting_prop;
   SEXP no_recurse_pairlist = Rf_getAttrib(object, marker_sym);
   if (TYPEOF(no_recurse_pairlist) == LISTSXP &&
       pairlist_contains(no_recurse_pairlist, name_sym))

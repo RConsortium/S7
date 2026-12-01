@@ -6,6 +6,12 @@
 #' `S7_data()` preserves the S3 class so the result remains a valid
 #' object of that type.
 #'
+#' Replacing the backing data can trigger validation inside [valid_eventually()].
+#' If intermediate values would be invalid, edit a local copy of
+#' `S7_data(object)` and assign the finished value back once. If a getter reads
+#' its own property or a setter assigns to it, do that before replacing the
+#' backing data. Accessing the property afterward can call the accessor again.
+#'
 #' @inheritParams prop
 #' @param value Object used to replace the underlying data.
 #' @return `S7_data()` returns the data stored in the base object;
@@ -28,7 +34,7 @@ S7_data <- function(object) {
   check_is_S7(object)
   check_not_environment(object, "S7_data()")
 
-  out <- zap_attr(object, c(prop_storage_names(object), S7_object_attrs))
+  out <- strip_s7_attrs(object, prop_storage_names(object))
 
   # Objects accepted by is_legacy_S7_object() have no parent metadata to restore.
   base <- base_parent(S7_class(object))
@@ -63,7 +69,12 @@ base_parent <- function(class) {
   check_is_S7(object)
   check_not_environment(object, "S7_data<-")
 
+  # Copying callback markers here would let an object saved inside
+  # valid_eventually() keep skipping validation after the callback returns.
   s7_attrs <- c(prop_storage_names(object), S7_object_attrs)
+  for (name in S7_callback_attrs) {
+    attr(value, name) <- NULL
+  }
   for (name in s7_attrs) {
     attr(value, name) <- attr(object, name, exact = TRUE)
   }
@@ -71,6 +82,14 @@ base_parent <- function(class) {
     validate(value)
   }
   return(invisible(value))
+}
+
+strip_s7_attrs <- function(object, prop_attrs) {
+  # On a plain S3 object these names can be user attributes.
+  callback_attrs <- if (has_S7_class(object)) {
+    S7_callback_attrs
+  }
+  zap_attr(object, c(prop_attrs, S7_object_attrs, callback_attrs))
 }
 
 zap_attr <- function(x, names) {
