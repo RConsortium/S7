@@ -229,6 +229,8 @@ convert_up <- function(from, to, call = sys.call(-1L)) {
     }
 
     from <- zap_attr(from, c(setdiff(from_props, to_props), "S7_class"))
+    from <- upcast_guard(from, from_class, to, "_S7_getting_prop", "getter")
+    from <- upcast_guard(from, from_class, to, "_S7_setting_prop", "setter")
     attr(from, "_S7_class") <- if (isS4(from)) to else S7_class_storage(to)
     class(from) <- class_dispatch(to)
   } else if (is_S4_coerce(from, to)) {
@@ -237,6 +239,29 @@ convert_up <- function(from, to, call = sys.call(-1L)) {
     stop2("Unreachable.")
   }
   from
+}
+
+upcast_guard <- function(object, from, to, marker, accessor) {
+  stack <- attr(object, marker, exact = TRUE)
+  if (typeof(stack) != "pairlist" || !is_class(from)) {
+    return(object)
+  }
+
+  # An inherited accessor is still running. An overridden one hasn't run on
+  # the parent, even though both accessors have the same property name.
+  source <- from@properties
+  target <- to@properties
+  keep <- vlapply(stack, function(prop) {
+    if (!is.symbol(prop)) {
+      return(TRUE)
+    }
+    name <- as.character(prop)
+    identical(source[[name]][[accessor]], target[[name]][[accessor]])
+  })
+  if (!all(keep)) {
+    attr(object, marker) <- as.pairlist(stack[keep])
+  }
+  object
 }
 
 is_down_cast <- function(x, class) {

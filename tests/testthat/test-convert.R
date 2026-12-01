@@ -70,6 +70,43 @@ test_that("fallback convert can convert to super class", {
   expect_equal(attr(obj, "y"), NULL)
 })
 
+test_that("upcasting runs overridden parent accessors and guards inherited ones", {
+  last_set <- NULL
+  Parent := new_class(
+    properties = list(
+      x = new_property(
+        getter = \(self) c("parent", convert(self, to = Parent)@x),
+        setter = function(self, value) {
+          last_set <<- value
+          self
+        }
+      )
+    )
+  )
+  Child := new_class(
+    parent = Parent,
+    properties = list(
+      .getting_prop = class_any,
+      .setting_prop = class_any,
+      x = new_property(
+        getter = \(self) convert(self, to = Parent)@x,
+        setter = function(self, value) {
+          parent <- convert(self, to = Parent)
+          parent@x <- value
+          self
+        }
+      )
+    )
+  )
+  Inherited := new_class(parent = Parent)
+
+  child <- Child()
+  expect_identical(child@x, "parent")
+  child@x <- 1L
+  expect_identical(last_set, 1L)
+  expect_identical(Inherited()@x, "parent")
+})
+
 test_that("fallback convert can convert to subclass", {
   local_methods(convert)
   Foo := new_class(properties = list(x = class_numeric))
