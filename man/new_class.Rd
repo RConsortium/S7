@@ -94,6 +94,8 @@ When the inheritance chain ends at \link{S7_object}, only
 attributes corresponding to its properties are copied from \verb{_parent}.
 For S3 parents, \code{\link[=new_S3_class]{new_S3_class()}} can declare the attributes to preserve.
 Attributes of underlying base data are preserved.
+S7 reserves the attribute names \verb{_S7_getting_prop}, \verb{_S7_setting_prop},
+and \verb{_S7_should_validate} for its property accessors and validation.
 
 As a convenience, if you pass a plain list as a single unnamed argument,
 the elements of that list are used as the properties. This makes it easy to

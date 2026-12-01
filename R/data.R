@@ -28,7 +28,16 @@ S7_data <- function(object) {
   check_is_S7(object)
   check_not_environment(object, "S7_data()")
 
-  out <- zap_attr(object, c(prop_storage_names(object), S7_object_attrs))
+  out <- zap_attr(
+    object,
+    c(
+      prop_storage_names(object),
+      S7_object_attrs,
+      "_S7_getting_prop",
+      "_S7_setting_prop",
+      "_S7_should_validate"
+    )
+  )
 
   # Objects accepted by is_legacy_S7_object() have no parent metadata to restore.
   base <- base_parent(S7_class(object))

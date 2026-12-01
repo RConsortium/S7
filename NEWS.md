@@ -12,8 +12,6 @@
 
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
 
-* `S7_data(x) <- value` now keeps validation deferred inside `valid_eventually()` (#811).
-
 # S7 1.0.0
 
 ## Breaking changes

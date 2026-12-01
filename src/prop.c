@@ -4,7 +4,6 @@
 
 extern SEXP sym_S7_class;
 extern SEXP sym_S7_class_legacy;
-extern SEXP sym_S7_version;
 extern SEXP sym_class;
 extern SEXP sym_dot_S3Class;
 
@@ -18,9 +17,8 @@ extern SEXP sym_validator;
 
 extern SEXP ns_S7;
 
-extern SEXP sym_u_getting_prop;
-extern SEXP sym_u_setting_prop;
-extern SEXP sym_u_should_validate;
+extern SEXP sym_S7_getting_prop;
+extern SEXP sym_S7_setting_prop;
 
 extern SEXP sym_comment;
 
@@ -241,39 +239,69 @@ SEXP prop_set_storage(SEXP object, SEXP name_sym, SEXP value) {
 }
 
 
-// Each callback puts a guard on its own copy of the representation version.
-// S7_data() strips the version, and S7_data<- carries it across replacement.
-// The pointer holds an interned property symbol (R_NilValue for validation)
-// until the call ends. Copies share the pointer, and R clears it on deserialization.
-// Its protected field links to the version that was active before this call.
-static SEXP sym_guard;
+static inline
+Rboolean pairlist_contains(SEXP list, SEXP elem) {
+  for (SEXP c = list; c != R_NilValue; c = CDR(c))
+    if (CAR(c) == elem)
+      return TRUE;
+  return FALSE;
+}
 
 static inline
-SEXP version_guard(SEXP version) {
-  SEXP guard = Rf_getAttrib(version, sym_guard);
-  return TYPEOF(guard) == EXTPTRSXP ? guard : R_NilValue;
+void accessor_no_recurse_push(SEXP object, SEXP marker_sym, SEXP name_sym,
+                              SEXP no_recurse_pairlist) {
+  SEXP new_pairlist = PROTECT(Rf_cons(name_sym, no_recurse_pairlist));
+  Rf_setAttrib(object, marker_sym, new_pairlist);
+  UNPROTECT(1);
 }
 
-enum guard_match { NO_GUARD, OTHER_PROPERTY, SAME_PROPERTY };
+static inline
+Rboolean setter_callable_no_recurse(SEXP setter, SEXP object, SEXP name_sym,
+                                    Rboolean* should_validate_obj) {
+  // Check if we should call `setter` and if so, prepare `setter` for calling.
 
-static enum guard_match find_guard(SEXP object, SEXP kind, SEXP property) {
-  SEXP version = Rf_getAttrib(object, sym_S7_version);
-  enum guard_match match = NO_GUARD;
-  for (SEXP guard = version_guard(version); guard != R_NilValue;
-       guard = version_guard(R_ExternalPtrProtected(guard))) {
-    void* active = R_ExternalPtrAddr(guard);
-    if (active != NULL && R_ExternalPtrTag(guard) == kind) {
-      if (active == (void*) property)
-        return SAME_PROPERTY;
-      match = OTHER_PROPERTY;
-    }
+  SEXP marker_sym = sym_S7_setting_prop;
+  SEXP no_recurse_pairlist = Rf_getAttrib(object, marker_sym);
+  if (TYPEOF(no_recurse_pairlist) == LISTSXP) {
+    // if there is a 'no_recurse' list, then this is not the top-most prop<-
+    // call for this object, i.e, we're currently evaluating a `prop<-` call
+    // called from within a custom property setter. We should only call
+    // validate(object) once from the top-most prop<- call, after the last
+    // custom setter() has returned.
+    *should_validate_obj = FALSE;
+    if (pairlist_contains(no_recurse_pairlist, name_sym))
+      return FALSE;
   }
-  return match;
+
+  if (TYPEOF(setter) != CLOSXP)
+    return FALSE; // setter not callable
+
+  accessor_no_recurse_push(
+      object, marker_sym, name_sym,
+      no_recurse_pairlist);
+  return TRUE; // object is now now marked non-recursive for this property setter, safe to call
 }
 
-SEXP validation_deferred_(SEXP object) {
-  return find_guard(object, sym_u_should_validate, R_NilValue) == SAME_PROPERTY ?
-      R_TRUE : R_FALSE;
+static inline
+void accessor_no_recurse_clear_if_present(SEXP object, SEXP name_sym,
+                                          SEXP marker_sym) {
+  SEXP list = Rf_getAttrib(object, marker_sym);
+  if (TYPEOF(list) != LISTSXP)
+    return;
+
+  SEXP prev = R_NilValue;
+  for (SEXP node = list; node != R_NilValue; prev = node, node = CDR(node)) {
+    if (CAR(node) != name_sym)
+      continue;
+
+    SEXP rest = CDR(node);
+    if (prev == R_NilValue)
+      Rf_setAttrib(object, marker_sym, rest);
+    else
+      SETCDR(prev, rest);
+
+    return;
+  }
 }
 
 static SEXP prop_call_env = NULL;
@@ -282,7 +310,6 @@ void prop_init(void) {
   if (prop_call_env != NULL)
     Rf_error("Internal error: property call environment is already initialized");
 
-  sym_guard = Rf_install("_S7_guard");
   SEXP call = PROTECT(Rf_lang3(Rf_install("new.env"), R_FALSE, ns_S7));
   prop_call_env = Rf_eval(call, R_BaseEnv);
   R_PreserveObject(prop_call_env);
@@ -318,66 +345,26 @@ static SEXP prop_call_symbol(SEXP S7_class, SEXP name) {
   return call_sym;
 }
 
-struct guarded_call {
+struct prop_call_data {
   SEXP call;
-  SEXP env;
+  SEXP fn_sym;
   SEXP object;
-  SEXP version;
-  SEXP guard;
+  SEXP property_sym;
+  SEXP marker_sym;
 };
 
-static SEXP guarded_eval(void* data) {
-  struct guarded_call* ctx = data;
-  Rf_setAttrib(ctx->object, sym_S7_version, ctx->version);
-  return Rf_eval(ctx->call, ctx->env);
+static SEXP prop_call_eval(void* data) {
+  struct prop_call_data* call_data = (struct prop_call_data*) data;
+  return Rf_eval(call_data->call, prop_call_env);
 }
 
-static void guarded_cleanup(void* data, Rboolean jump) {
-  struct guarded_call* ctx = data;
-  SEXP previous = R_ExternalPtrProtected(ctx->guard);
-  R_ClearExternalPtr(ctx->guard);
-  if (Rf_getAttrib(ctx->object, sym_S7_version) == ctx->version)
-    Rf_setAttrib(ctx->object, sym_S7_version, previous);
-  // Shallow copies share this private version. Restore its enclosing guard;
-  // deep copies can still recognize an expired guard by its cleared pointer.
-  Rf_setAttrib(ctx->version, sym_guard, version_guard(previous));
-  if (ctx->env == prop_call_env)
-    s7_clear_var_in_frame(prop_call_env, CAR(ctx->call));
-}
+static void prop_call_cleanup(void* data, Rboolean jump) {
+  struct prop_call_data* call_data = (struct prop_call_data*) data;
 
-static SEXP eval_with_guard(SEXP call, SEXP env, SEXP object, SEXP kind,
-                            SEXP property) {
-  // A retained or deserialized copy can carry an expired enclosing guard.
-  SEXP previous = Rf_getAttrib(object, sym_S7_version);
-  SEXP parent = version_guard(previous);
-  while (parent != R_NilValue && R_ExternalPtrAddr(parent) == NULL) {
-    previous = R_ExternalPtrProtected(parent);
-    parent = version_guard(previous);
-  }
-  SEXP guard = PROTECT(R_MakeExternalPtr((void*) property, kind, previous));
-  SEXP version = PROTECT(previous == R_NilValue ?
-      Rf_allocVector(INTSXP, 0) : Rf_shallow_duplicate(previous));
-  Rf_setAttrib(version, sym_guard, guard);
-
-  struct guarded_call ctx = {call, env, object, version, guard};
-  SEXP result = PROTECT(R_UnwindProtect(
-      guarded_eval, &ctx, guarded_cleanup, &ctx, NULL));
-  if (result != object && Rf_getAttrib(result, sym_S7_version) == version)
-    Rf_setAttrib(result, sym_S7_version, previous);
-  UNPROTECT(3);
-  return result;
-}
-
-SEXP with_validation_guard_(SEXP object, SEXP env) {
-  // Evaluate fun(object) in the R wrapper's frame with ordinary value semantics.
-  SEXP self = PROTECT(Rf_shallow_duplicate(object));
-  SEXP object_sym = Rf_install("object");
-  Rf_defineVar(object_sym, self, env);
-  SEXP call = PROTECT(Rf_lang2(Rf_install("fun"), object_sym));
-  SEXP result = eval_with_guard(
-      call, env, self, sym_u_should_validate, R_NilValue);
-  UNPROTECT(2);
-  return result;
+  s7_clear_var_in_frame(prop_call_env, call_data->fn_sym);
+  if (jump)
+    accessor_no_recurse_clear_if_present(
+        call_data->object, call_data->property_sym, call_data->marker_sym);
 }
 
 static inline
@@ -388,7 +375,14 @@ SEXP do_getter_call(SEXP getter, SEXP S7_class, SEXP name, SEXP object,
 
   Rf_defineVar(fn_sym, getter, prop_call_env);
 
-  SEXP self = object;
+  struct prop_call_data call_data = {
+    R_NilValue,  // call
+    fn_sym,      // fn_sym
+    object,      // object
+    name_sym,    // property_sym
+    sym_S7_getting_prop  // marker_sym
+  };
+
   object = protect_quote_if_needed(object, &n_protected);
 
   // Support both function(self) and function(self, name) signatures.
@@ -400,8 +394,15 @@ SEXP do_getter_call(SEXP getter, SEXP S7_class, SEXP name, SEXP object,
     call = PROTECT(Rf_lang2(fn_sym, object));
   }
   ++n_protected;
-  SEXP result = eval_with_guard(
-      call, prop_call_env, self, sym_u_getting_prop, name_sym);
+  call_data.call = call;
+
+  SEXP result = R_UnwindProtect(
+      prop_call_eval, &call_data,
+      prop_call_cleanup, &call_data,
+      NULL);
+  // Error cleanup happens in prop_call_cleanup().
+  accessor_no_recurse_clear_if_present(
+      call_data.object, call_data.property_sym, call_data.marker_sym);
 
   UNPROTECT(n_protected);
   return result;
@@ -415,7 +416,14 @@ SEXP do_setter_call(SEXP setter, SEXP S7_class, SEXP name, SEXP object,
 
   Rf_defineVar(fn_sym, setter, prop_call_env);
 
-  SEXP self = object;
+  struct prop_call_data call_data = {
+    R_NilValue,  // call
+    fn_sym,      // fn_sym
+    object,      // object
+    name_sym,    // property_sym
+    sym_S7_setting_prop  // marker_sym
+  };
+
   object = protect_quote_if_needed(object, &n_protected);
   value = protect_quote_if_needed(value, &n_protected);
 
@@ -428,8 +436,20 @@ SEXP do_setter_call(SEXP setter, SEXP S7_class, SEXP name, SEXP object,
     call = PROTECT(Rf_lang3(fn_sym, object, value));
   }
   ++n_protected;
-  SEXP result = eval_with_guard(
-      call, prop_call_env, self, sym_u_setting_prop, name_sym);
+  call_data.call = call;
+
+  SEXP result = R_UnwindProtect(
+      prop_call_eval, &call_data,
+      prop_call_cleanup, &call_data,
+      NULL);
+  // User code can capture the marked entry object, and a successful setter can
+  // return a shallow duplicate carrying the marker.
+  // Error cleanup happens in prop_call_cleanup().
+  accessor_no_recurse_clear_if_present(
+      call_data.object, call_data.property_sym, call_data.marker_sym);
+  if (result != call_data.object)
+    accessor_no_recurse_clear_if_present(
+      result, call_data.property_sym, call_data.marker_sym);
 
   UNPROTECT(n_protected);
   return result;
@@ -469,6 +489,22 @@ void obj_validate(SEXP object) {
   UNPROTECT(n_protected);
 }
 
+static inline
+Rboolean getter_callable_no_recurse(SEXP getter, SEXP object, SEXP name_sym) {
+  // Check if we should call getter and if so, prepare object for calling the getter.
+
+  SEXP marker_sym = sym_S7_getting_prop;
+  SEXP no_recurse_pairlist = Rf_getAttrib(object, marker_sym);
+  if (TYPEOF(no_recurse_pairlist) == LISTSXP &&
+      pairlist_contains(no_recurse_pairlist, name_sym))
+    return FALSE;
+
+  accessor_no_recurse_push(
+      object, marker_sym, name_sym,
+      no_recurse_pairlist);
+  return TRUE; // object is now now marked non-recursive for this property accessor, safe to call
+}
+
 enum property_field {
   PROPERTY_NAME = 0,
   PROPERTY_CLASS = 1,
@@ -496,7 +532,7 @@ SEXP prop_(SEXP object, SEXP name) {
   SEXP property = extract_name(properties, name_rchar);
   SEXP getter = property_get_field(property, PROPERTY_GETTER);
   if (TYPEOF(getter) == CLOSXP &&
-      find_guard(object, sym_u_getting_prop, name_sym) != SAME_PROPERTY) {
+      getter_callable_no_recurse(getter, object, name_sym)) {
 
     SEXP value = PROTECT(
         do_getter_call(getter, S7_class, name, object, name_sym));
@@ -586,10 +622,7 @@ SEXP prop_set_(SEXP object, SEXP name, SEXP check_sexp, SEXP value) {
   object = PROTECT(Rf_shallow_duplicate(object));
   n_protected++;
 
-  enum guard_match setting = find_guard(object, sym_u_setting_prop, name_sym);
-  if (setting != NO_GUARD)
-    should_validate_obj = FALSE; // the outermost setter validates the object
-  if (TYPEOF(setter) == CLOSXP && setting != SAME_PROPERTY) {
+  if (setter_callable_no_recurse(setter, object, name_sym, &should_validate_obj)) {
     // use setter()
     SEXP self = object;
     object = PROTECT(do_setter_call(setter, S7_class, name, object, name_sym, value));

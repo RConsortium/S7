@@ -753,38 +753,23 @@ test_that("custom getters don't infinitely recurse", {
     properties = list(
       someprop = new_property(
         class_character,
-        getter = function(self) self@someprop,
+        getter = \(self) toupper(self@someprop),
         setter = function(self, value) {
-          self@someprop <- toupper(value)
+          self@someprop <- trimws(value)
           self
         }
-      )
+      ),
+      .getting_prop = class_any,
+      .setting_prop = class_any
     )
   )
 
-  expect_equal(someclass("foo")@someprop, "FOO")
-  x <- someclass()
+  expect_equal(someclass(someprop = "foo")@someprop, "FOO")
+  value <- pairlist(quote(someprop))
+  x <- someclass(.getting_prop = value, .setting_prop = value)
   expect_equal(x@someprop, character())
-  x@someprop <- "foo"
+  x@someprop <- " foo "
   expect_equal(x@someprop, "FOO")
-})
-
-test_that("underlying data attributes leave getters and setters active", {
-  value <- pairlist(quote(x))
-  data <- structure(1L, `_getting_prop` = value, `_setting_prop` = value)
-  x := new_property(
-    class = class_integer,
-    getter = \(self) self@x + 1L,
-    setter = function(self, value) {
-      self@x <- value * 2L
-      self
-    }
-  )
-  Box := new_class(parent = class_integer, properties = list(x))
-  box <- Box(.data = data, x = 3L)
-
-  expect_identical(box@x, 7L)
-  expect_identical(S7_data(box), data)
 })
 
 

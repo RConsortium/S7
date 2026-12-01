@@ -406,6 +406,8 @@ check_parent <- function(parent, class, call = sys.call(-1L)) {
 #'   attributes corresponding to its properties are copied from `_parent`.
 #'   For S3 parents, [new_S3_class()] can declare the attributes to preserve.
 #'   Attributes of underlying base data are preserved.
+#'   S7 reserves the attribute names `_S7_getting_prop`, `_S7_setting_prop`,
+#'   and `_S7_should_validate` for its property accessors and validation.
 #'
 #'   As a convenience, if you pass a plain list as a single unnamed argument,
 #'   the elements of that list are used as the properties. This makes it easy to

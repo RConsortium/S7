@@ -15,13 +15,16 @@ test_that("S7_data retrieves .data", {
 })
 
 test_that("S7_data strips properties", {
-  text := new_class(class_character)
   text := new_class(
-    class_character,
-    properties = list(x = class_integer)
+    parent = class_character,
+    properties = list(
+      x = class_integer,
+      .getting_prop = new_property(getter = \(self) S7_data(self))
+    )
   )
-  x <- text("hi", x = 10L)
+  x <- text(.data = "hi", x = 10L)
   expect_equal(attributes(S7_data(x)), NULL)
+  expect_identical(x@.getting_prop, "hi")
 })
 
 test_that("S7_data preserves non-property attributes when retrieving .data", {
@@ -85,79 +88,6 @@ test_that("S7_data preserves S7 properties when setting data", {
   S7_data(x) <- list(z = 99)
   expect_equal(x@extra, "hi")
   expect_equal(names(x), "z")
-})
-
-test_that("S7_data returned by a getter can be passed to the constructor", {
-  Number := new_class(
-    parent = class_integer,
-    properties = list(
-      .getting_prop = new_property(getter = \(self) S7_data(self))
-    )
-  )
-  x <- Number(.data = c(a = 1L))
-  data <- x@.getting_prop
-  expect_identical(data, c(a = 1L))
-  expect_identical(Number(.data = data)@.getting_prop, c(a = 1L))
-})
-
-test_that("a getter can replace S7_data and run again on its result", {
-  Box := new_class(
-    parent = class_integer,
-    properties = list(
-      next_box = new_property(getter = function(self) {
-        S7_data(self) <- S7_data(self)[[1L]] + 1L
-        self
-      })
-    )
-  )
-  box <- Box(.data = 0L)
-  expect_identical(S7_data(box@next_box@next_box), 2L)
-
-  attr(box, "_S7_version") <- NULL
-  next_box <- box@next_box
-  expect_identical(S7_data(next_box@next_box), 2L)
-  expect_null(attr(next_box, "_S7_version", exact = TRUE))
-})
-
-test_that("a getter can run again on a copy returned inside a list", {
-  Box := new_class(
-    parent = class_integer,
-    properties = list(
-      children = new_property(getter = function(self) {
-        S7_data(self) <- S7_data(self)[[1L]] + 1L
-        list(self, unserialize(serialize(self, NULL)))
-      })
-    )
-  )
-  children <- Box(.data = 0L)@children
-  for (child in children) {
-    expect_identical(S7_data(child@children[[1L]]), 2L)
-  }
-})
-
-test_that("a copy saved inside a setter runs its setter and validator", {
-  checked <- integer()
-  saved <- NULL
-  Box := new_class(
-    parent = class_integer,
-    properties = list(
-      value = new_property(setter = function(self, value) {
-        S7_data(self, check = FALSE) <- value
-        saved <<- self
-        self@value <- 2L * value
-        self
-      })
-    ),
-    validator = function(self) {
-      checked <<- c(checked, self@value)
-      NULL
-    }
-  )
-  box <- Box(.data = 0L, value = 1L)
-  expect_identical(box@value, 2L)
-  saved@value <- 3L
-  expect_identical(saved@value, 6L)
-  expect_identical(checked, c(2L, 6L))
 })
 
 test_that("S7_data preserves S3 class from parent (#380)", {

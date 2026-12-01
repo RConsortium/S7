@@ -114,92 +114,16 @@ test_that("valid eventually calls the validation function only at the end", {
 
 test_that("valid implicitly does _not_ call the validation function", {
   foo := new_class(
-    properties = list(x = class_double),
+    properties = list(x = class_double, .should_validate = class_logical),
     validator = function(self) if (self@x < 0) "must be positive"
   )
-  obj <- foo(10)
+  obj <- foo(x = 10, .should_validate = FALSE)
 
   obj <- valid_implicitly(obj, function(self) {
     self@x <- -1
     self
   })
   expect_error(validate(obj), "must be positive")
-})
-
-test_that("valid_eventually() resumes validation on retained copies", {
-  Positive := new_class(
-    parent = class_integer,
-    package = NULL,
-    properties = list(previous = class_any),
-    validator = \(self) if (any(self < 0L)) "must be positive"
-  )
-  box <- valid_eventually(Positive(.data = 1L), function(self) {
-    S7_data(self) <- -1L
-    self@previous <- self
-    S7_data(self) <- 2L
-    self
-  })
-  expect_identical(S7_data(box), 2L)
-  expect_snapshot(error = TRUE, validate(box@previous))
-})
-
-test_that("unwinding nested validation leaves only the outer scope active", {
-  retained <- NULL
-  checked <- integer()
-  Box := new_class(
-    properties = list(x = class_integer),
-    validator = function(self) {
-      checked <<- c(checked, self@x)
-      NULL
-    }
-  )
-  valid_eventually(Box(x = 1L), function(self) {
-    tryCatch(
-      valid_implicitly(self, function(inner) {
-        inner@x <- 2L
-        retained <<- inner
-        stop("leave callback")
-      }),
-      error = function(err) {
-        expect_identical(conditionMessage(err), "leave callback")
-      }
-    )
-    validate(retained)
-    self
-  })
-  expect_identical(checked, c(1L, 1L))
-  validate(retained)
-  expect_identical(checked, c(1L, 1L, 2L))
-})
-
-test_that("deferred validation preserves S4 slots", {
-  local_S4_classes()
-  checked <- integer()
-  ValidatedBox := new_class(
-    properties = list(.should_validate = class_integer),
-    validator = function(self) {
-      checked <<- c(checked, self@.should_validate)
-      NULL
-    }
-  )
-  S4_register(ValidatedBox)
-  methods::setClass(
-    "ValidationSlot",
-    contains = S4_contains(ValidatedBox),
-    slots = c(`_should_validate` = "integer")
-  )
-  box <- methods::new("ValidationSlot", .should_validate = 1L)
-
-  checked <- integer()
-  prop(box, ".should_validate") <- 2L
-  box <- valid_eventually(box, function(self) {
-    expect_identical(methods::slot(self, "_should_validate"), integer())
-    methods::slot(self, "_should_validate") <- 20L
-    prop(self, ".should_validate") <- 3L
-    self
-  })
-  expect_identical(checked, c(2L, 3L))
-  expect_identical(methods::slot(box, "_should_validate"), 20L)
 })
 
 

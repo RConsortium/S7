@@ -11,8 +11,6 @@ extern SEXP S7_object_(void);
 extern SEXP prop_(SEXP, SEXP);
 extern SEXP prop_set_(SEXP, SEXP, SEXP, SEXP);
 extern SEXP prop_storage_rename_(SEXP);
-extern SEXP validation_deferred_(SEXP);
-extern SEXP with_validation_guard_(SEXP, SEXP);
 extern SEXP S7_eval_bare_(SEXP, SEXP);
 extern SEXP class_type_(SEXP);
 extern SEXP obj_addr_(SEXP);
@@ -28,8 +26,6 @@ static const R_CallMethodDef CallEntries[] = {
     CALLDEF(prop_, 2),
     CALLDEF(prop_set_, 4),
     CALLDEF(prop_storage_rename_, 1),
-    CALLDEF(validation_deferred_, 1),
-    CALLDEF(with_validation_guard_, 2),
     CALLDEF(S7_eval_bare_, 2),
     CALLDEF(class_type_, 1),
     CALLDEF(obj_addr_, 1),
@@ -46,7 +42,7 @@ SEXP sym_S7_class;
 SEXP sym_S7_class_legacy;
 SEXP sym_class;
 SEXP sym_dot_S3Class;
-SEXP sym_S7_version;
+static SEXP sym_S7_version;
 
 SEXP sym_name;
 SEXP sym_parent;
@@ -57,9 +53,8 @@ SEXP sym_constructor;
 SEXP sym_validator;
 SEXP sym_getter;
 
-SEXP sym_u_getting_prop;
-SEXP sym_u_setting_prop;
-SEXP sym_u_should_validate;
+SEXP sym_S7_getting_prop;
+SEXP sym_S7_setting_prop;
 SEXP sym_u_dispatched_super;
 
 // `comment` lacks a predefined R_*Symbol, unlike the other special names.
@@ -127,9 +122,8 @@ void R_init_S7(DllInfo *dll)
     sym_constructor = Rf_install("constructor");
     sym_validator = Rf_install("validator");
     sym_getter = Rf_install("getter");
-    sym_u_getting_prop = Rf_install("_getting_prop");
-    sym_u_setting_prop = Rf_install("_setting_prop");
-    sym_u_should_validate = Rf_install("_should_validate");
+    sym_S7_getting_prop = Rf_install("_S7_getting_prop");
+    sym_S7_setting_prop = Rf_install("_S7_setting_prop");
     sym_u_dispatched_super = Rf_install("_dispatched_super");
 
     sym_comment = Rf_install("comment");
