@@ -53,6 +53,24 @@ test_that("S7_data lets you set data", {
   expect_equal(x, text("bar"))
 })
 
+test_that("incoming backing data does not defer the destination's validation", {
+  Source := new_class(parent = class_integer)
+  Positive := new_class(
+    parent = class_integer,
+    properties = list(.should_validate = NULL),
+    validator = \(self) if (any(S7_data(self) <= 0L)) "Values must be positive",
+    package = NULL
+  )
+  x <- Positive(.data = 1L)
+  valid_eventually(Source(.data = -1L), function(self) {
+    expect_snapshot(error = TRUE, {
+      Positive(.data = self)
+      S7_data(x) <- self
+    })
+    self
+  })
+})
+
 test_that("S7_data preserves the object's representation version (#711)", {
   Text := new_class(parent = class_character)
   x <- Text(.data = "foo")

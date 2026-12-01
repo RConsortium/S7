@@ -72,6 +72,9 @@ base_parent <- function(class) {
   # Copying callback markers here would let an object saved inside
   # valid_eventually() keep skipping validation after the callback returns.
   s7_attrs <- c(prop_storage_names(object), S7_object_attrs)
+  for (name in S7_callback_attrs) {
+    attr(value, name) <- NULL
+  }
   for (name in s7_attrs) {
     attr(value, name) <- attr(object, name, exact = TRUE)
   }
@@ -84,7 +87,7 @@ base_parent <- function(class) {
 strip_s7_attrs <- function(object, prop_attrs) {
   # On a plain S3 object these names can be user attributes.
   callback_attrs <- if (has_S7_class(object)) {
-    c("_S7_getting_prop", "_S7_setting_prop", "_S7_should_validate")
+    S7_callback_attrs
   }
   zap_attr(object, c(prop_attrs, S7_object_attrs, callback_attrs))
 }

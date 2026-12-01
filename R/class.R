@@ -3,6 +3,11 @@
 # Keep in sync with R_init_S7() in src/init.c.
 S7_object_version <- 1L
 S7_object_attrs <- c("class", "_S7_class", "_S7_version", "S7_class")
+S7_callback_attrs <- c(
+  "_S7_getting_prop",
+  "_S7_setting_prop",
+  "_S7_should_validate"
+)
 
 #' Define a new S7 class
 #'
@@ -408,6 +413,7 @@ check_parent <- function(parent, class, call = sys.call(-1L)) {
 #'   Attributes of underlying base data are preserved.
 #'   S7 reserves the attribute names `_S7_getting_prop`, `_S7_setting_prop`,
 #'   and `_S7_should_validate` for its property accessors and validation.
+#'   S4 subclasses of S7 classes must also avoid these slot names.
 #'
 #'   As a convenience, if you pass a plain list as a single unnamed argument,
 #'   the elements of that list are used as the properties. This makes it easy to
@@ -451,6 +457,7 @@ new_object <- function(`_parent`, ...) {
   names(self_attrs) <- prop_storage_rename(names(self_attrs))
 
   parent_attrs <- attributes(`_parent`)
+  parent_attrs[S7_callback_attrs] <- NULL
   base <- base_parent(class)
   if (is_class(base)) {
     data_attrs <- character()

@@ -96,6 +96,7 @@ For S3 parents, \code{\link[=new_S3_class]{new_S3_class()}} can declare the attr
 Attributes of underlying base data are preserved.
 S7 reserves the attribute names \verb{_S7_getting_prop}, \verb{_S7_setting_prop},
 and \verb{_S7_should_validate} for its property accessors and validation.
+S4 subclasses of S7 classes must also avoid these slot names.
 
 As a convenience, if you pass a plain list as a single unnamed argument,
 the elements of that list are used as the properties. This makes it easy to
