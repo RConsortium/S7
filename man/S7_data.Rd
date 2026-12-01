@@ -29,6 +29,13 @@ S7 class and properties. If the class inherits from an S3 class,
 \code{S7_data()} preserves the S3 class so the result remains a valid
 object of that type.
 }
+\details{
+Replacing the backing data can trigger validation inside \code{\link[=valid_eventually]{valid_eventually()}}.
+If intermediate values would be invalid, edit a local copy of
+\code{S7_data(object)} and assign the finished value back once. In a setter that
+assigns to its own property, make that assignment before replacing the
+backing data to avoid calling the setter again.
+}
 \examples{
 Text := new_class(parent = class_character)
 y <- Text(c(foo = "bar"))

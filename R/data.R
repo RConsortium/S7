@@ -6,6 +6,12 @@
 #' `S7_data()` preserves the S3 class so the result remains a valid
 #' object of that type.
 #'
+#' Replacing the backing data can trigger validation inside [valid_eventually()].
+#' If intermediate values would be invalid, edit a local copy of
+#' `S7_data(object)` and assign the finished value back once. In a setter that
+#' assigns to its own property, make that assignment before replacing the
+#' backing data to avoid calling the setter again.
+#'
 #' @inheritParams prop
 #' @param value Object used to replace the underlying data.
 #' @return `S7_data()` returns the data stored in the base object;
@@ -63,6 +69,8 @@ base_parent <- function(class) {
   check_is_S7(object)
   check_not_environment(object, "S7_data<-")
 
+  # Copying callback markers here would let an object saved inside
+  # valid_eventually() keep skipping validation after the callback returns.
   s7_attrs <- c(prop_storage_names(object), S7_object_attrs)
   for (name in s7_attrs) {
     attr(value, name) <- attr(object, name, exact = TRUE)
