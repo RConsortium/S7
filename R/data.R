@@ -28,16 +28,7 @@ S7_data <- function(object) {
   check_is_S7(object)
   check_not_environment(object, "S7_data()")
 
-  out <- zap_attr(
-    object,
-    c(
-      prop_storage_names(object),
-      S7_object_attrs,
-      "_S7_getting_prop",
-      "_S7_setting_prop",
-      "_S7_should_validate"
-    )
-  )
+  out <- strip_s7_attrs(object, prop_storage_names(object))
 
   # Objects accepted by is_legacy_S7_object() have no parent metadata to restore.
   base <- base_parent(S7_class(object))
@@ -80,6 +71,14 @@ base_parent <- function(class) {
     validate(value)
   }
   return(invisible(value))
+}
+
+strip_s7_attrs <- function(object, prop_attrs) {
+  # On a plain S3 object these names can be user attributes.
+  callback_attrs <- if (has_S7_class(object)) {
+    c("_S7_getting_prop", "_S7_setting_prop", "_S7_should_validate")
+  }
+  zap_attr(object, c(prop_attrs, S7_object_attrs, callback_attrs))
 }
 
 zap_attr <- function(x, names) {

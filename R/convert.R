@@ -213,13 +213,13 @@ convert_up <- function(from, to, call = sys.call(-1L)) {
   }
 
   if (is_base_class(to)) {
-    from <- zap_attr(from, c(from_props, S7_object_attrs))
+    from <- strip_s7_attrs(from, from_props)
   } else if (is_S3_class(to)) {
     if (class_is_abstract(to)) {
       msg <- sprintf("Can't convert to abstract class <%s>.", to$class[[1]])
       stop2(msg, call = call)
     }
-    from <- zap_attr(from, c(from_props, S7_object_attrs))
+    from <- strip_s7_attrs(from, from_props)
     class(from) <- to$class
   } else if (is_class(to)) {
     to_props <- prop_storage_rename(names(to@properties))

@@ -1,6 +1,6 @@
 # S7 (development version)
 
-* Properties named `.getting_prop`, `.setting_prop`, and `.should_validate` now work with custom getters, setters, and deferred validation (#811).
+* Properties named `.getting_prop`, `.setting_prop`, and `.should_validate` now work with custom getters, setters, and deferred validation. S7 reserves the backing-data attributes `_S7_getting_prop`, `_S7_setting_prop`, and `_S7_should_validate` for these callbacks. Extracting an S7 object's data with `S7_data()` or upcasting it to a base or S3 class removes these attributes (#811).
 
 * `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
 
