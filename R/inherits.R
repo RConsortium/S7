@@ -38,6 +38,9 @@
 #'   inherits(Foo1(), Foo1)
 #' }
 S7_inherits <- function(x, class = NULL) {
+  if (is.null(class)) {
+    return(has_S7_class(x))
+  }
   class <- as_class(class)
   if (is.null(class)) {
     has_S7_class(x)

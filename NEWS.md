@@ -1,5 +1,7 @@
 # S7 (development version)
 
+* `S7_inherits()`, `check_is_S7()` and property assignment are faster again: `as_class()` only formats its error message when it raises one, where 1.0.0 deparsed its argument on every call. `S7_inherits(x)` with no class skips `as_class()` altogether.
+
 * `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
 
 * `convert()`, `new_object()`, and `set_props()` now require a plain list when property values are passed as a single unnamed argument. To use the columns of a data frame, pass `as.list(df)` (#808).
