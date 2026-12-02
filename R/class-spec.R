@@ -22,8 +22,7 @@
 #' as_class(new_S3_class("factor"))
 as_class <- function(x, arg = deparse(substitute(x))) {
   if (is_deprecated_class(x)) {
-    force(arg) # deparse the caller's expression before `x` changes
-    x <- deprecated_target(x)
+    return(deprecated_target(x))
   }
 
   if (is_foundation_class(x)) {
