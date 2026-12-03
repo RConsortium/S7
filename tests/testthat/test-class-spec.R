@@ -422,6 +422,18 @@ test_that("S7_class_desc() formats every supported class spec", {
 
 # input validation -------------------------------------------------------------
 
+test_that("as_class() leaves the error label unevaluated for valid classes", {
+  Current := new_class()
+  Old := deprecated_class(new = Current, when = "1.0.0", alias = TRUE)
+
+  expect_identical(as_class(Current, arg = stop("label forced")), Current)
+  expect_identical(as_class(Old, arg = stop("label forced")), Current)
+  expect_identical(
+    as_class(methods::getClass("character"), arg = stop("label forced")),
+    class_character
+  )
+})
+
 test_that("as_class gives informative errors", {
   expect_snapshot(error = TRUE, {
     as_class("foo")

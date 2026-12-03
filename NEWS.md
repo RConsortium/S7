@@ -8,6 +8,8 @@
 
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
 
+* Fixed a performance regression in `S7_inherits()`, `check_is_S7()`, and property assignment (@h-a-graham, #812).
+
 # S7 1.0.0
 
 ## Breaking changes

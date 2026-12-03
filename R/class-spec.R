@@ -21,10 +21,8 @@
 #' as_class(class_logical)
 #' as_class(new_S3_class("factor"))
 as_class <- function(x, arg = deparse(substitute(x))) {
-  error_base <- sprintf("Can't convert `%s` to a valid class.", arg)
-
   if (is_deprecated_class(x)) {
-    x <- deprecated_target(x)
+    return(deprecated_target(x))
   }
 
   if (is_foundation_class(x)) {
@@ -34,10 +32,10 @@ as_class <- function(x, arg = deparse(substitute(x))) {
     # so it can't be wrapped in new_base_class
     x
   } else if (isS4(x)) {
-    S4_to_S7_class(x, error_base, call = sys.call(-1L))
+    S4_to_S7_class(x, class_error_base(arg), call = sys.call(-1L))
   } else {
     msg <- c(
-      error_base,
+      class_error_base(arg),
       sprintf(
         "Class specification must be one of the following, not a %s:",
         obj_desc(x)
@@ -50,6 +48,12 @@ as_class <- function(x, arg = deparse(substitute(x))) {
 
     stop2(msg)
   }
+}
+
+# Built only for an error: as_class() runs on every class check, and deparsing
+# `arg` there made checks such as S7_inherits() slower.
+class_error_base <- function(arg) {
+  sprintf("Can't convert `%s` to a valid class.", arg)
 }
 
 is_foundation_class <- function(x) {
