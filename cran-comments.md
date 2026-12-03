@@ -1,11 +1,11 @@
+This patch fixes the factor conversion test that failed on R-devel and in the additional M1 Mac check for S7 1.0.0. The test now uses an integer factor code.
+
 ## R CMD check results
 
-0 errors | 0 warnings | 1 NOTE
+On macOS arm64 with R 4.6.1, `R CMD check --as-cran` reported 0 errors, 0 warnings, and 1 NOTE.
 
 The `Rf_findVarInFrame` issue is still pending resolution upstream. In the interim, CRAN has agreed to allow its continued use until a satisfactory alternative is available.
 
 ## revdepcheck results
 
-We ran reverse dependency checks and opened 40 pull requests with compatibility fixes, giving maintainers about a month to incorporate the fixes and submit updated versions to CRAN. We have coordinated release timing with maintainers; several have explicitly said they will submit their updates after S7 is available on CRAN.
-
-Details: https://github.com/RConsortium/S7/issues/786
+Checks comparing S7 1.0.0 and 1.0.1 across 143 CRAN reverse dependencies are in progress.
