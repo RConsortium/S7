@@ -28,6 +28,12 @@
   S4 with [`asS4()`](https://rdrr.io/r/base/isS4.html)
   ([\#805](https://github.com/RConsortium/S7/issues/805)).
 
+- Fixed a performance regression in
+  [`S7_inherits()`](https://rconsortium.github.io/S7/reference/S7_inherits.md),
+  [`check_is_S7()`](https://rconsortium.github.io/S7/reference/S7_inherits.md),
+  and property assignment ([@h-a-graham](https://github.com/h-a-graham),
+  [\#812](https://github.com/RConsortium/S7/issues/812)).
+
 ## S7 1.0.0
 
 CRAN release: 2026-11-19
