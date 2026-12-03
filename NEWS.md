@@ -1,14 +1,16 @@
-# S7 (development version)
+# S7 1.0.1
 
-* `convert()` preserves calls and symbols supplied as property values when downcasting, and `new_object()` and `set_props()` preserve properties named `call` (#798).
+* `convert()` preserves calls and symbols supplied as property values when downcasting (#798).
 
 * `convert()`, `new_object()`, and `set_props()` now require a plain list when property values are passed as a single unnamed argument. To use the columns of a data frame, pass `as.list(df)` (#808).
 
 * `new_class()` now rejects property names that start with `_`, including inherited S4 slot names (#808).
 
+* `new_object()` and `set_props()` preserve properties named `call` (#798).
+
 * `prop()` and `prop<-()` can again read and set properties on S7 objects marked as S4 with `asS4()` (#805).
 
-* Fixed a performance regression in `S7_inherits()`, `check_is_S7()`, and property assignment (@h-a-graham, #812).
+* `S7_inherits()`, `check_is_S7()`, and property assignment are faster because successful class checks skip formatting the error message (@h-a-graham, #812).
 
 # S7 1.0.0
 
