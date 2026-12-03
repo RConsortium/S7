@@ -428,6 +428,10 @@ test_that("as_class() leaves the error label unevaluated for valid classes", {
 
   expect_identical(as_class(Current, arg = stop("label forced")), Current)
   expect_identical(as_class(Old, arg = stop("label forced")), Current)
+  expect_identical(
+    as_class(methods::getClass("character"), arg = stop("label forced")),
+    class_character
+  )
 })
 
 test_that("as_class gives informative errors", {
