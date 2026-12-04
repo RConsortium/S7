@@ -1,4 +1,4 @@
-# S7 (development version)
+# S7 1.0.1
 
 - `convert()` preserves calls and symbols supplied as property values
   when downcasting (#798).
