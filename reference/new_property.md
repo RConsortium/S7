@@ -148,9 +148,9 @@ Clock := new_class(properties = list(
 ))
 my_clock <- Clock()
 my_clock@now; Sys.sleep(1)
-#> [1] "2026-12-03 15:25:55 UTC"
+#> [1] "2026-12-04 18:31:23 UTC"
 my_clock@now
-#> [1] "2026-12-03 15:25:56 UTC"
+#> [1] "2026-12-04 18:31:24 UTC"
 # This property is read only, because there is a 'getter' but not a 'setter'
 try(my_clock@now <- 10)
 #> Error in `<Clock>@now`() : Can't set read-only property.

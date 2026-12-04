@@ -513,7 +513,7 @@ Range@constructor
 #>     S7::new_object(S7::S7_object(), start = start, end = end, 
 #>         length = length)
 #> }
-#> <environment: 0x5b2166da6018>
+#> <environment: 0x64dc4bb22418>
 ```
 
 In most cases, S7’s default constructor will be all you need. However,

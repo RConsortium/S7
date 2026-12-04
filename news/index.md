@@ -1,15 +1,10 @@
 # Changelog
 
-## S7 (development version)
+## S7 1.0.1
 
 - [`convert()`](https://rconsortium.github.io/S7/reference/convert.md)
   preserves calls and symbols supplied as property values when
-  downcasting, and
-  [`new_object()`](https://rconsortium.github.io/S7/reference/new_class.md)
-  and
-  [`set_props()`](https://rconsortium.github.io/S7/reference/props.md)
-  preserve properties named `call`
-  ([\#798](https://github.com/RConsortium/S7/issues/798)).
+  downcasting ([\#798](https://github.com/RConsortium/S7/issues/798)).
 
 - [`convert()`](https://rconsortium.github.io/S7/reference/convert.md),
   [`new_object()`](https://rconsortium.github.io/S7/reference/new_class.md),
@@ -22,6 +17,12 @@
 - [`new_class()`](https://rconsortium.github.io/S7/reference/new_class.md)
   now rejects property names that start with `_`, including inherited S4
   slot names ([\#808](https://github.com/RConsortium/S7/issues/808)).
+
+- [`new_object()`](https://rconsortium.github.io/S7/reference/new_class.md)
+  and
+  [`set_props()`](https://rconsortium.github.io/S7/reference/props.md)
+  preserve properties named `call`
+  ([\#798](https://github.com/RConsortium/S7/issues/798)).
 
 - [`prop()`](https://rconsortium.github.io/S7/reference/prop.md) and
   `prop<-()` can again read and set properties on S7 objects marked as
@@ -191,8 +192,8 @@ CRAN release: 2026-11-19
   also supports unary `+`, `-`, and `!` methods
   ([\#531](https://github.com/RConsortium/S7/issues/531)).
 
-- `method<-()` accepts `NULL` to unregister an existing method, e.g.
-  `method(foo, class_character) <- NULL`
+- `method<-()` accepts `NULL` to unregister an existing method,
+  e.g. `method(foo, class_character) <- NULL`
   ([\#613](https://github.com/RConsortium/S7/issues/613)).
 
 - [`super()`](https://rconsortium.github.io/S7/reference/super.md) now
