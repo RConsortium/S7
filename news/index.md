@@ -1,5 +1,7 @@
 # Changelog
 
+## S7 (development version)
+
 ## S7 1.0.1
 
 CRAN release: 2026-12-04
