@@ -2,6 +2,8 @@
 
 ## S7 1.0.1
 
+CRAN release: 2026-12-04
+
 - [`convert()`](https://rconsortium.github.io/S7/reference/convert.md)
   preserves calls and symbols supplied as property values when
   downcasting ([\#798](https://github.com/RConsortium/S7/issues/798)).

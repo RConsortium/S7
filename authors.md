@@ -24,7 +24,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/RConsortium/S7/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/RConsortium/S7/blob/v1.0.1/DESCRIPTION)
 
 Vaughan D, Hester J, Kalinowski T, Landau W, Lawrence M, Maechler M,
 Tierney L, Wickham H (2026). *S7: An Object Oriented System Meant to
