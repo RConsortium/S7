@@ -593,12 +593,25 @@ S4_basic_classes <- function() {
   )
 }
 
+S4_dispatch_cache <- new.env(hash = TRUE, parent = emptyenv())
+
 S4_class_dispatch <- function(x) {
   x <- methods::getClass(x)
   self <- S4_class_name(x)
 
+  entry <- .subset2(S4_dispatch_cache, self)
+  if (!is.null(entry) && identical(entry$def, x)) {
+    return(entry$dispatch)
+  }
+
+  dispatch <- get_S4_class_dispatch(def = x, self = self)
+  S4_dispatch_cache[[self]] <- list(def = x, dispatch = dispatch)
+  dispatch
+}
+
+get_S4_class_dispatch <- function(def, self) {
   # Find class objects for super classes
-  extends <- unname(methods::extends(x, fullInfo = TRUE))
+  extends <- unname(methods::extends(def, fullInfo = TRUE))
   extends <- Filter(function(x) methods::is(x, "SClassExtension"), extends)
   classes <- lapply(extends, function(x) methods::getClass(x@superClass))
 
