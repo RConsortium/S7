@@ -286,7 +286,7 @@ class_dispatch <- function(x) {
     NULL = "NULL",
     missing = "MISSING",
     any = character(),
-    S4 = S4_class_dispatch(methods::extends(x)),
+    S4 = S4_class_dispatch(x),
     S7 = attr(x, "S7_dispatch", exact = TRUE) %||%
       S7_class_dispatch(S7_class_name(x), x@parent),
     S7_base = c(x$class, "S7_object"),

@@ -931,7 +931,19 @@ test_that("S4 classes can not extend S7-over-S4 classes with property setters", 
 test_that("S4_class_dispatch returns name of base class", {
   local_S4_classes()
   setClass("Foo1", slots = list("x" = "numeric"))
-  expect_equal(S4_class_dispatch("Foo1"), "S4/S7::Foo1")
+  expect_equal(S4_class_dispatch(getClass("Foo1")), "S4/S7::Foo1")
+})
+
+test_that("S4 dispatch follows redefined classes", {
+  local_S4_classes()
+  setClass("Foo1", slots = list(x = "numeric"))
+  setClass("Foo2", slots = list(y = "numeric"))
+  expect_equal(obj_dispatch(new("Foo2")), "S4/S7::Foo2")
+
+  setClass("Foo2", contains = "Foo1")
+  expected <- c("S4/S7::Foo2", "S4/S7::Foo1")
+  expect_equal(obj_dispatch(new("Foo2")), expected)
+  expect_equal(class_dispatch(getClass("Foo2")), expected)
 })
 
 test_that("S4_class_dispatch respects single inheritance hierarchy", {
@@ -940,7 +952,7 @@ test_that("S4_class_dispatch respects single inheritance hierarchy", {
   setClass("Foo2", contains = "Foo1")
   setClass("Foo3", contains = "Foo2")
   expect_equal(
-    S4_class_dispatch("Foo3"),
+    S4_class_dispatch(getClass("Foo3")),
     c("S4/S7::Foo3", "S4/S7::Foo2", "S4/S7::Foo1")
   )
 })
@@ -953,7 +965,7 @@ test_that("S4_class_dispatch performs breadth first search for multiple dispatch
   setClass("Foo2b", contains = "Foo2a")
   setClass("Foo3", contains = c("Foo1b", "Foo2b"))
   expect_equal(
-    S4_class_dispatch("Foo3"),
+    S4_class_dispatch(getClass("Foo3")),
     c(
       "S4/S7::Foo3",
       "S4/S7::Foo1b",
@@ -967,7 +979,10 @@ test_that("S4_class_dispatch performs breadth first search for multiple dispatch
 test_that("S4_class_dispatch handles extensions of base classes", {
   local_S4_classes()
   setClass("Foo1", contains = "character")
-  expect_equal(S4_class_dispatch("Foo1"), c("S4/S7::Foo1", "character"))
+  expect_equal(
+    S4_class_dispatch(getClass("Foo1")),
+    c("S4/S7::Foo1", "character")
+  )
 })
 
 test_that("S4_class_dispatch handles extensions of S3 classes", {
@@ -976,7 +991,7 @@ test_that("S4_class_dispatch handles extensions of S3 classes", {
   setClass("Foo2", contains = "Soo1")
   setClass("Foo3", contains = "Foo2")
   expect_equal(
-    S4_class_dispatch("Foo3"),
+    S4_class_dispatch(getClass("Foo3")),
     c("S4/S7::Foo3", "S4/S7::Foo2", "Soo1", "Soo")
   )
 })
@@ -987,8 +1002,8 @@ test_that("S4_class_dispatch ignores unions", {
   setClass("Foo2", slots = list("x" = "numeric"))
   setClassUnion("Foo3", c("Foo1", "Foo2"))
 
-  expect_equal(S4_class_dispatch("Foo1"), "S4/S7::Foo1")
-  expect_equal(S4_class_dispatch("Foo2"), "S4/S7::Foo2")
+  expect_equal(S4_class_dispatch(getClass("Foo1")), "S4/S7::Foo1")
+  expect_equal(S4_class_dispatch(getClass("Foo2")), "S4/S7::Foo2")
 })
 
 test_that("S4_class_dispatch dispatches through the full S3 old-class hierarchy", {
@@ -1010,14 +1025,17 @@ test_that("S4_class_dispatch includes virtual classes", {
   setClass("Foo1")
   setClass("Foo2", contains = "Foo1")
 
-  expect_equal(S4_class_dispatch("Foo1"), "S4/S7::Foo1")
-  expect_equal(S4_class_dispatch("Foo2"), c("S4/S7::Foo2", "S4/S7::Foo1"))
+  expect_equal(S4_class_dispatch(getClass("Foo1")), "S4/S7::Foo1")
+  expect_equal(
+    S4_class_dispatch(getClass("Foo2")),
+    c("S4/S7::Foo2", "S4/S7::Foo1")
+  )
 })
 
 test_that("S4_class_dispatch captures explicit package name", {
   local_S4_classes()
   setClass("Foo1", package = "pkg")
-  expect_equal(S4_class_dispatch("Foo1"), "S4/pkg::Foo1")
+  expect_equal(S4_class_dispatch(getClass("Foo1")), "S4/pkg::Foo1")
 })
 
 test_that("S4_class_dispatch captures implicit package name", {
@@ -1025,7 +1043,7 @@ test_that("S4_class_dispatch captures implicit package name", {
   env$.packageName <- "mypkg"
   local_S4_classes(where = env)
   setClass("Foo1", where = env)
-  expect_equal(S4_class_dispatch("Foo1"), "S4/mypkg::Foo1")
+  expect_equal(S4_class_dispatch(getClass("Foo1")), "S4/mypkg::Foo1")
 })
 
 test_that("S7 class extending S4 class with multiple parents works", {

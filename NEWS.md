@@ -1,5 +1,7 @@
 # S7 (development version)
 
+- S7 generics now dispatch much faster on S4 objects (@jtlandis, #818).
+
 # S7 1.0.1
 
 - `convert()` preserves calls and symbols supplied as property values

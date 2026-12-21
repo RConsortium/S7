@@ -16,6 +16,20 @@ obj_addr <- function(x) {
   .Call(obj_addr_, x)
 }
 
+memoise_by_address <- function(f) {
+  force(f)
+  cache <- utils::hashtab(type = "address")
+
+  function(x) {
+    value <- utils::gethash(cache, key = x)
+    if (is.null(value)) {
+      value <- f(x)
+      utils::sethash(cache, key = x, value = value)
+    }
+    value
+  }
+}
+
 vlapply <- function(X, FUN, ...) {
   vapply(X = X, FUN = FUN, FUN.VALUE = logical(1), ...)
 }

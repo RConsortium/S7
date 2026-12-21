@@ -1,3 +1,12 @@
+test_that("memoise_by_address reuses results for the same object only", {
+  calls <- 0L
+  f <- memoise_by_address(\(x) calls <<- calls + 1L)
+  x <- list(1)
+  expect_equal(f(x), 1L)
+  expect_equal(f(x), 1L)
+  expect_equal(f(list(1)), 2L)
+})
+
 test_that("modify_list() replaces existing values and appends new ones", {
   expect_equal(
     modify_list(list(a = 1, b = 2), list(b = 3, c = 4)),

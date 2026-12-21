@@ -210,6 +210,7 @@ make_traceable <- function(class) {
 }
 
 .onLoad <- function(...) {
+  S4_class_dispatch <<- memoise_by_address(S4_class_dispatch)
   .str_legacy <<- getRversion() < "4.7.0"
   activate_backward_compatiblility()
 

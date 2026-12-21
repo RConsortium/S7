@@ -593,10 +593,9 @@ S4_basic_classes <- function() {
   )
 }
 
+# Memoised in .onLoad()
 S4_class_dispatch <- function(x) {
-  x <- methods::getClass(x)
   self <- S4_class_name(x)
-
   # Find class objects for super classes
   extends <- unname(methods::extends(x, fullInfo = TRUE))
   extends <- Filter(function(x) methods::is(x, "SClassExtension"), extends)
