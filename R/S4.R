@@ -593,22 +593,8 @@ S4_basic_classes <- function() {
   )
 }
 
-S4_dispatch_cache <- utils::hashtab(type = "address")
-
+# Memoised in .onLoad()
 S4_class_dispatch <- function(x) {
-  x <- methods::getClass(x)
-
-  entry <- utils::gethash(S4_dispatch_cache, key = x)
-  if (!is.null(entry)) {
-    return(entry)
-  }
-
-  dispatch <- get_S4_class_dispatch(x)
-  utils::sethash(S4_dispatch_cache, key = x, value = dispatch)
-  dispatch
-}
-
-get_S4_class_dispatch <- function(x) {
   self <- S4_class_name(x)
   # Find class objects for super classes
   extends <- unname(methods::extends(x, fullInfo = TRUE))
